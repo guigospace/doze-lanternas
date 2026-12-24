@@ -1,0 +1,64 @@
+// futuros.js — "o que aconteceu depois": uma imagem viva e um texto, conforme o discurso da vitória.
+import * as THREE from 'three';
+import { mix, hash, noise } from 'guigo-voxel-engine';
+import { iluminar } from '../../core/luz.js';
+import { Ator } from '../../core/ator.js';
+import { sorteador } from '../../core/util.js';
+import { DISTRITOS } from '../../dados/distritos.js';
+import { cidadao, darPoses, estrelas } from '../capital/comum.js';
+import { configDeGala } from '../capital/trajes.js';
+import { Obra, CLIMAS } from '../distrito/obra.js';
+import * as P from '../distrito/pecas.js';
+import { GUARDA, lanternaDeMao } from './gente.js';
+export const FUTUROS = {
+  agradecer: { titulo: 'O Rosto de Auréola', texto: (n) => [`${n} se mudou para Auréola no segundo ano. Vieram os anúncios, as festas, o programa de entrevistas.`, 'No terceiro, ainda sabia o nome dos tributos que treinava. No quinto, perguntava só o número do distrito. No oitavo, apostou contra o próprio e ganhou.'] },
+  desafiar: { titulo: 'Falha Mecânica', texto: (n) => [`Meses depois da cerimônia, o trem que levava ${n} descarrilou numa reta, sem neve nos trilhos. O laudo falou em falha mecânica e foi assinado na véspera.`, 'O enterro durou nove minutos. Na semana seguinte, alguém pintou uma lanterna no muro da estação.'] },
+  lembrar: { titulo: 'Doze Faróis', texto: () => ['Os vinte e três nomes passaram a ser ditos em voz alta, em todos os distritos. Quem dizia um nome aprendia o de outro lugar.', 'No segundo ano, um velho operário da represa contou o que viu na nona noite. Naquele inverno, os doze faróis se acenderam sem ordem de ninguém, e os distritos marcharam de novo.'] },
+};
+const CENAS = {
+  // camarote dourado: o jogador ri, de costas para a tela
+  agradecer(ctx, cena, ob, S) {
+    iluminar(cena, { cor: 0xffdca8, intensidade: 2, ceu: 0xe8b0d0, chao: 0x5a3050, ambiente: 1.5, direcao: [4, 8, 9], area: 9, fundo: 0x2a1636, neblina: null }); ob.cx(0, -.2, 0, 12, .2, 9, '6A2440'); for (let i = 0; i < 6; i++) ob.cx(-5 + i * 2, 0, 1, .9, .02, 7, '8E2F4A'); P.parede(ob, 0, 0, -4, 12, 6, .3, '4A2A5C', { faixa: .5 });
+    ob.cx(0, .9, -3.8, 5.6, 3.5, .1, 'D9A441'); ob.cx(0, 1.08, -3.74, 5.24, 3.14, .06, '8FC7E8', { brilho: true }); ob.cx(0, 1.08, -3.7, 5.24, .8, .04, 'F4F8FA', { brilho: true }); for (const [x, h] of [[-2, 1.2], [-1.3, .8], [1.7, 1.4], [2.2, .9]]) { ob.cx(x, 1.6, -3.69, .5, h, .04, '5A7A8C', { brilho: true }); }
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) ob.cx(s * (3.6 + i * .36), 0, -3.4 + (i % 2) * .16, .4, 6, .22, i % 2 ? 'B8305A' : '8E2348'); ob.cx(0, 5.2, -3.3, 12, .8, .3, 'D9A441'); for (let i = 0; i < 12; i++) ob.cx(-5.5 + i, 4.8, -3.2, .5, .4, .2, 'C9A15A'); ob.cx(0, .9, 3.4, 12, .14, .3, 'D9A441'); for (let i = 0; i < 24; i++) ob.cx(-5.75 + i * .5, 0, 3.4, .1, .9, .1, 'C9A15A');
+    ob.cx(-2.1, 0, .9, .9, .75, .9, 'F4E4C4'); ob.cx(-2.1, .75, .9, 1.1, .06, 1.1, 'D9A441'); for (const [x, z, c] of [[-2.3, .8, 'E9517A'], [-2, 1.1, 'F0A63A'], [-1.85, .75, '7FD0C0']]) ob.cx(x, .81, z, .16, .2, .16, c); S.luz(0, 3, -2.6, 0xa8d8ff, 14, 9); S.luz(0, 3.6, 3, 0xffc890, 22, 12);
+    const eu = S.ator(configDeGala(ctx.e), .35, .7, .15); darPoses(eu); eu.tocar('PoseAberta', { manter: true }); eu.p.setExpression?.('laughing'); const m = eu.grupo.getObjectByName('AntebracoD'); if (m) { const o = new Obra(null, null, { bloco: 0 }); o.cx(0, 0, 0, .09, .02, .09, 'FFE08A'); o.cx(0, .02, 0, .025, .1, .025, 'FFE08A'); o.cx(0, .12, 0, .12, .11, .12, 'F6B0C8', { brilho: true }); const g = o.unica(); g.position.set(0, -.5, .02); g.rotation.x = Math.PI; m.add(g); }
+    const a = S.ator(cidadao('f1'), -1.1, .2, .7), b = S.ator(cidadao('f2'), 1.75, .1, -.8); for (const x of [a, b]) x.p.setExpression?.('laughing'); S.repete(a, 'Interact', 3); S.repete(b, 'Attack', 4);
+    const f = new Obra(null, null, { bloco: 0 }), pele = ctx.P.config.skin, cb = ctx.P.config.hairColor; for (const s of [-1, 1]) { f.cx(s * .1, 0, 0, .15, .5, .03, '23262F', { brilho: true }); f.cx(s * .29, .55, 0, .12, .42, .03, ctx.d.cores[0], { brilho: true, rz: s * .5 }); } f.cx(0, .5, 0, .38, .52, .03, ctx.d.cores[0], { brilho: true }); f.cx(0, 1.04, 0, .38, .36, .03, pele, { brilho: true }); f.cx(0, 1.3, .005, .42, .14, .03, cb, { brilho: true });
+    const tr = f.unica(false); tr.position.set(.95, 1.72, -3.62); cena.add(tr); S.fim.push(tr.geometry); S.passo = (t) => { const k = t % 7, c = Math.min(1, Math.max(0, (k - 1.6) / .9)); tr.rotation.z = -1.5 * c * c; tr.position.y = 1.72 + (k < 1.6 ? Math.abs(Math.sin(k * 5)) * .04 : 0); }; S.passo(0);
+    S.camera([1.2, 1.95, 5.6], [-.1, 1.75, -1], [.3, 1.85, 4.9], [0, 1.75, -1]);
+  },
+  // trem tombado, trilhos limpos, um oficial guarda a lanterna
+  desafiar(ctx, cena, ob, S) {
+    iluminar(cena, { cor: 0xc8d4ff, intensidade: 1.5, ceu: 0x9ab0d8, chao: 0x6a7490, ambiente: 1.35, direcao: [-6, 7, 5], area: 16, fundo: 0x8794b0, neblina: [14, 52] }); for (let x = -24; x < 24; x += 1.5) for (let z = -26; z < 9; z += 1.5) { const tr = Math.abs(z + 2.25) < 1.6; ob.cx(x + .75, -.4, z + .75, 1.5, tr ? .34 : .45 + noise(x + 90, 0, z + 90, 5, 1) * .4 + Math.max(0, -z - 9) * .12, 1.5, tr ? '5A5450' : mix('E8EEF6', 'C4D0E2', hash(x, 0, z, 1) * .6)); }
+    for (let x = -24; x < 24; x += .8) ob.cx(x, -.06, -2.2, .3, .08, 2.4, '4A3428'); for (const s of [-1, 1]) ob.cx(0, .02, -2.2 + s * .75, 48, .1, .1, 'AEB6C0'); const vagao = (o) => { o.cx(0, 0, 0, 7, 2.4, 2.5, '7A2F3A'); o.cx(0, 2.4, 0, 6.8, .3, 2.1, 'D9A441'); o.cx(0, .1, 0, 7.06, .2, 2.56, '2A2448'); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { o.cx(-2.7 + i * 1.08, 1.05, s * 1.26, .7, .85, .06, i === 3 ? 'F6B24A' : '20243A', { brilho: i === 3 }); } for (const x of [-2.4, 2.4]) for (const s of [-1, 1]) { o.cx(x, -.45, s * .8, .8, .5, .2, '3A3A44'); o.cx(x, -.6, s * .8, .5, .8, .18, '3A3A44'); } };
+    for (const [x, y, z, rx, ry, rz] of [[2.6, .95, -6.2, -1.35, .35, .04], [-5.6, .6, -5.4, -.55, -.24, 0], [10, 1, -8.6, -1.5, .8, 0]]) S.viva(vagao, x, y, z, rx, ry, rz); for (let i = 0; i < 26; i++) { const a = i * 2.4; ob.cx(1 + Math.cos(a) * (2 + i % 5), .1, -4.2 + Math.sin(a) * 1.3, .2 + (i % 3) * .14, .1, .16, ['7A2F3A', 'D9A441', '3A3A44'][i % 3], { ry: a, rz: a }); }
+    for (const [x, z, h] of [[-9, -12, 6], [-4, -15, 7], [5, -16, 6.5], [11, -13, 5.6], [-14, -9, 6]]) P.pinheiro(ob, x, z, { h, neve: true }); S.ar.push(CLIMAS.neve(cena));
+    const g = S.ator(GUARDA(ctx.d, 7), .3, .7, .35), x = new Obra(cena, null, { bloco: 0 }); x.cx(1.15, .1, 1.35, .74, .34, .56, '3A3166'); x.cx(1.15, .44, 1.35, .66, .02, .48, '15121F'); x.cx(1.15, .5, 1.02, .78, .06, .62, 'D9A441', { rx: -1.2 }); x.finalizar(); S.fim.push(x); g.tocar('Interact', { vel: .4 }); S.repete(g, 'Interact', 4.5, .5); const lan = lanternaDeMao(.034); lan.position.set(1.15, .34, 1.35); cena.add(lan); S.ator(GUARDA(ctx.d, 8), -3.2, -3.6, 2.2); S.luz(2, 1.6, -3.4, 0xff9a50, 10, 8); S.camera([2.6, 1.5, 4.6], [.6, .95, -1], [3.4, 2, 6], [.4, 1.2, -2.4]);
+  },
+  // o país à noite: doze faróis e filas de lanternas indo para a capital
+  lembrar(ctx, cena, ob, S) {
+    iluminar(cena, { cor: 0x9aa8e8, intensidade: 1.1, ceu: 0x4a5a98, chao: 0x241c34, ambiente: 1.3, direcao: [-6, 12, 4], area: 34, fundo: 0x0f1530, neblina: [46, 120] }); estrelas(cena, 300, 260); const p = (m) => [(m[0] - 50) * .42, (m[1] - 46) * .42], alt = (x, z) => { const b = Math.hypot(x / 21, (z - 1) / 19) + (noise(x + 60, 0, z + 60, 5, 3) - .5) * .4; return b > 1 ? -1 : .3 + noise(x + 200, 0, z + 200, 6, 4) * 1.7 * (1 - b * .4); };
+    for (let x = -30; x < 30; x++) for (let z = -28; z < 28; z++) { const h = alt(x, z); if (h < 0) { ob.cx(x + .5, -.4, z + .5, 1, .3, 1, mix('1A2A58', '24386E', hash(x, 0, z, 3))); continue; } let m = DISTRITOS[0], q = 1e9; for (const d of DISTRITOS) { const [a, b] = p(d.mapa), n = Math.hypot(a - x, b - z); if (n < q) { q = n; m = d; } } const y = Math.round(h * 4) / 4; ob.cx(x + .5, -.4, z + .5, 1, .4 + y, 1, mix(mix(m.cores[0], m.cores[1], hash(x, 1, z, 4) * .5), '26304E', .42)); }
+    const brilho = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), w = q.createRadialGradient(32, 32, 0, 32, 32, 32); w.addColorStop(0, '#fff2c0'); w.addColorStop(.25, '#ffc86890'); w.addColorStop(1, '#ffb04000'); q.fillStyle = w; q.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), bm = new THREE.SpriteMaterial({ map: brilho, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); S.fim.push(brilho, bm); const Y = (x, z) => Math.max(0, Math.round(alt(Math.floor(x), Math.floor(z)) * 4) / 4), g = new THREE.BoxGeometry(.13, .16, .13), mt = new THREE.MeshBasicMaterial({ color: 0xffc060, fog: false }), filas = []; for (const d of DISTRITOS) { const [x, z] = p(d.mapa); ob.em(x, z, 0, () => P.farol(ob, { h: 3, r: .42, cor: d.cores[2], faixa: d.cores[0], aceso: true, luzCena: false }), Y(x, z)); const b = new THREE.Sprite(bm); b.position.set(x, Y(x, z) + 3, z); b.scale.setScalar(4.6); cena.add(b); const l = new THREE.PointLight(0xffb860, 16, 7, 1.3); l.position.set(x, Y(x, z) + 2, z + .9); cena.add(l); for (let i = 0; i < 6; i++) { const a = i * 1.05 + d.id; const X = x + Math.cos(a) * 1.1, Z = z + Math.sin(a) * 1.1; ob.cx(X, Y(X, Z), Z, .4, .34, .4, mix(d.cores[2], '3A3040', .4)); ob.cx(X, Y(X, Z) + .08, Z + .2, .1, .12, .04, 'FFD27A', { brilho: true }); }
+      const n = Math.round(Math.hypot(x, z) * 2.2); for (let i = 0; i < n; i++) filas.push({ x, z, k: i / n, n, f: i * 1.7 + d.id, c: Math.sin(d.id * 7) * 1.6 }); }
+    ob.em(0, 0, 0, () => { for (let i = 0; i < 15; i++) { const a = i * 2.4, r = .3 + i * .1; ob.cx(Math.cos(a) * r, 0, Math.sin(a) * r, .42, 2.2 - i * .1, .42, ['6A5896', '574880', '8A78C0'][i % 3]); } P.farol(ob, { h: 5, r: .5, cor: '574880', faixa: 'C9A15A' }); }, Y(0, 0));
+    const im = new THREE.InstancedMesh(g, mt, filas.length), M = new THREE.Matrix4(); im.frustumCulled = false; cena.add(im); S.fim.push(g, mt); S.passo = (t) => { filas.forEach((q, i) => { const k = (q.k + t * .012) % 1, s = Math.sin(k * Math.PI), nx = -q.z, nz = q.x, L = Math.hypot(nx, nz) || 1, x = q.x * (1 - k) + nx / L * s * q.c, z = q.z * (1 - k) + nz / L * s * q.c; M.makeTranslation(x, Y(x, z) + .24 + Math.sin(t * 3 + q.f) * .03, z); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; }; S.passo(0);
+    S.camera([-4, 27, 33], [0, -3, 5.5], [5, 24, 31], [0, -3, 5]);
+  },
+};
+export async function futuro(ctx) {
+  const { jogo, t, fora } = ctx, F = FUTUROS[ctx.disc] ?? FUTUROS.agradecer, cena = new THREE.Scene(), ob = new Obra(cena, null, { bloco: 0 }), atores = [], rep = []; let cam = null, T = 0;
+  const S = { ar: [], fim: [], luz(x, y, z, c, f, q) { const l = new THREE.PointLight(c, f, q, 1.4); l.position.set(x, y, z); cena.add(l); }, ator(cfg, x, z, rot, y = 0) { const a = new Ator(cfg, { mundo: null, cena, x, z, rot, lod: false }); a.congelado = true; a.pos.y = y; atores.push(a); return a; }, repete(a, clipe, cada, vel = .7) { rep.push({ a, clipe, cada, vel, t: cada * .4 }); }, viva(fn, x, y, z, rx, ry, rz) { const o = new Obra(null, null, { bloco: 0 }); fn(o); const m = o.unica(); m.position.set(x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); cena.add(m); this.fim.push(m.geometry); }, camera(a, b, c, d) { cam = [a, b, c, d].map((v) => new THREE.Vector3(...v)); } };
+  (CENAS[ctx.disc] ?? CENAS.agradecer)(ctx, cena, ob, S); ob.finalizar(); const olho = new THREE.Vector3();
+  const ato = {
+    cena, livre: false, parado: false,
+    async rodar() {
+      jogo.audio.musica({ agradecer: 'vitoria', desafiar: 'luto', lembrar: 'noite' }[ctx.disc]); await jogo.esperar(1); if (fora()) return; const el = jogo.ui.el('div', { id: 'futuro', class: 'interativo', html: `<div><h1></h1>${F.texto('').map(() => '<p></p>').join('')}<button class="botao brasa">Continuar</button></div>` }); el.querySelector('h1').textContent = F.titulo; F.texto(t.nome).forEach((x, i) => { el.querySelectorAll('p')[i].textContent = x; });
+      const b = el.querySelector('button'); b.focus({ preventScroll: true }); await new Promise((ok) => { b.onclick = ok; }); jogo.audio.tocar('sino', { vol: .5 }); el.remove();
+    },
+    atualizar(dt) { T += dt; const k = 1 - Math.exp(-T / 14); jogo.camera.position.lerpVectors(cam[0], cam[2], k); jogo.camera.lookAt(olho.lerpVectors(cam[1], cam[3], k)); /* a imagem fica acima do texto */ if (innerWidth > 0) jogo.camera.setViewOffset(innerWidth, innerHeight, 0, ato.resumo ? 0 : innerHeight * .13, innerWidth, innerHeight); for (const r of rep) if ((r.t -= dt) <= 0) { r.t = r.cada; r.a.tocar(r.clipe, { vel: r.vel }); } for (const a of atores) a.atualizar(dt, null); for (const a of S.ar) a.atualizar(dt); S.passo?.(T); },
+    sair() { jogo.camera.clearViewOffset(); for (const a of atores) a.dispose(); ob.dispose(); for (const x of S.fim) x.dispose?.(); },
+  };
+  ctx.imagem = ato; return ato;
+}

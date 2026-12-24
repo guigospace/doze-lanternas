@@ -1,0 +1,76 @@
+// volta.js — a chegada: a vila em festa, o prefeito e, se for o caso, a família que vaia. rodar() devolve true se o jogador vai visitar a família.
+import * as THREE from 'three';
+import { Ator } from '../../core/ator.js';
+import { Jogador, Interacoes } from '../../core/jogador.js';
+import { genero } from '../../core/estado.js';
+import { sorteador } from '../../core/util.js';
+import { Morador, Bicho } from '../distrito/gente.js';
+import { montar } from './lugar.js';
+import { familia, GUARDA, PREFEITO, lanternaDeMao } from './gente.js';
+
+const FALAS = ['Com o prêmio, este inverno ninguém passa fome aqui. Obrigado, viu?', 'Você está comendo direito? Está com uma cara de quem não dorme.', 'Eu nunca tinha visto o farol aceso. Fiquei olhando a noite toda.', 'A gente assistiu tudo aqui na praça. Teve hora que eu nem conseguia olhar.', 'Se quiser conversar, ou só ficar em silêncio, minha porta está aberta.', 'Guardei um prato para você. Depois passa lá em casa.', 'Eu dizia para todo mundo que você voltava. Tá, eu disse uma vez só.'];
+export async function volta(ctx) {
+  const { jogo, d, t, P, dest, corte, fora } = ctx, I = genero(t, 'Iluminado', 'Iluminada'), L = await montar(jogo, d, { aceso: true, tipo: 'festa', linha: `${I} de Meridara` }), { def, cena, mundo, pr, W } = L, r = sorteador('festa' + d.id), atores = [];
+  const matou = dest.tipo === 'matou', fam = familia(d, P), o = genero(P, 'o', 'a');
+  const por = (cfg, x, z, rot, op = {}) => { const [X, , Z] = W(x, 0, z), a = new Ator(cfg, { mundo, cena, x: X, z: Z, rot: pr.rot + rot, lod: true, ...op }); a.pos.y = op.y ?? L.chao(x, z); atores.push(a); return a; };
+  const prefeito = por(PREFEITO(d), -.6, .3, 0, { y: pr.y + .9 });
+  // multidão nas laterais e no fundo, com corredor no meio e uma roda vazia onde a família fica
+  const pts = []; for (let i = 0; i < 90; i++) { const s = i % 2 ? 1 : -1, x = s * r.entre(1.9, 6), z = r.entre(4.2, 11); if (Math.hypot(x - 2.6, z - 6.2) < 1.9) continue; pts.push([x, z, Math.PI + s * .15]); } L.multidao(pts);
+  const criancas = [], moradores = def.moradores.map((f, i) => { const m = new Morador(jogo, d, { ...f, exp: 'happy', falas: [/menin|crian|garot|guri|moleq/i.test(f.nome) ? 'Eu tenho o seu cartaz em cima da minha cama!' : FALAS[i % FALAS.length]] }, { mundo, cena, i }); if (f.faz !== 'anda') m.col = mundo.circulo(m.pos.x, m.pos.z, .26, { base: m.pos.y - 1, topo: m.pos.y + 1.7 }); return m; });
+  const bichos = (def.bichos ?? []).map((f, i) => new Bicho(f, { mundo, cena, i })), jogador = new Jogador(jogo, { mundo, cena, ...def.nascer }), inter = new Interacoes(jogo); corte.jogador = jogador; jogador.controle = false; jogador.semCamera = true;
+  // duas crianças correm atrás do jogador
+  for (const s of [-1, 1]) { const a = new Ator({ ...fam.cacula, ...PREFEITO(d), height: 'short', width: 'narrow', hair: s < 0 ? 'pigtails' : 'spiky', hairColor: s < 0 ? '5A3A22' : 'B5482A', skin: s < 0 ? 'C98E6B' : '8D5A3E', breasts: false, top: 'shirt', topColor1: d.cores[s < 0 ? 0 : 1], bottom: 'shorts', accessories: [] }, { mundo, cena, x: def.nascer.x + s * 1.3, z: def.nascer.z + .8, rot: def.nascer.rot, lod: true }); a.lado = s; atores.push(a); criancas.push(a); }
+  const lan = lanternaDeMao(); let fim, fase = 'abertura', temLanterna = false, livre = false; const promessa = new Promise((ok) => { fim = ok; });
+  const luto = L.luto ?? new THREE.Vector3(...W(-4.6, 0, 6)); if (!matou) { lan.position.copy(luto).add(new THREE.Vector3(Math.sin(luto.rot || 0) * .45, .02, Math.cos(luto.rot || 0) * .45)); cena.add(lan); }
+  const seta = new THREE.Mesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial({ color: 0xffd36a, fog: false })); seta.visible = false; cena.add(seta); const apontar = (p) => { seta.visible = !!p; if (p) seta.userData.p = p; };
+  const saida = new THREE.Vector3(def.nascer.x, mundo.alturaEm(def.nascer.x, def.nascer.z), def.nascer.z), frente = new THREE.Vector3(...W(0, 0, 3)); frente.y = L.chao(0, 3);
+  inter.add({ pos: frente, raio: 2.6, texto: 'Falar com o prefeito', quando: () => fase === 'livre', acao: () => { cerimonia(); } });
+  for (const m of moradores) inter.add({ pos: m.pos, raio: 1.9, texto: `Falar com ${m.f.nome}`, quando: () => livre, acao: () => m.conversar(jogador) });
+  if (!matou) inter.add({ pos: lan.position, raio: 1.7, texto: `Pegar a lanterna de ${P.nome}`, segurar: 1, quando: () => fase === 'lanterna' && !temLanterna, acao: async () => {
+    temLanterna = true; jogo.audio.tocar('coletar'); lan.removeFromParent(); const mao = jogador.ator.grupo.getObjectByName('AntebracoD') ?? jogador.ator.grupo; mao.add(lan); lan.position.set(0, mao === jogador.ator.grupo ? .8 : -.62, .05); lan.scale.setScalar(.85); fase = 'visita'; apontar(saida); jogo.ui.objetivo(`Leve a lanterna até a família de ${P.nome}`, 'A saída da vila fica onde você chegou');
+  } });
+  inter.add({ pos: saida, raio: 2.2, texto: () => (temLanterna ? `Ir até a casa da família de ${P.nome}` : 'Ir embora da festa'), quando: () => ['lanterna', 'visita'].includes(fase), acao: async () => {
+    if (temLanterna) return fim(true); const v = await jogo.ui.dialogo('Ir embora da festa', `A lanterna de ${P.nome} ainda está na praça.`, { escolhas: [{ texto: 'Voltar para buscar a lanterna', valor: 0 }, { texto: 'Ir embora sem visitar a família', valor: 1 }] }); if (v) fim(false);
+  } });
+
+  async function cerimonia() {
+    fase = 'cerimonia'; livre = false; apontar(null); jogo.ui.objetivo(null); await jogo.ui.cortina(true, .4); if (fora()) return; corte.comecar(); const j = jogador.ator, [X, , Z] = W(.9, 0, .3); j.pos.set(X, pr.y + .9, Z); j.vel.set(0, 0, 0); j.rot = pr.rot; for (const a of criancas) { const [x, , z] = W(a.lado * 1.4, 0, 3); a.pos.set(x, L.chao(a.lado * 1.4, 3), z); a.rot = pr.rot + Math.PI; a.paradinha = true; }
+    let mae, cacula; if (matou) { mae = por(fam.mae, 2.4, 6, Math.PI); cacula = por(fam.cacula, 3.2, 6.4, Math.PI); }
+    jogo.camera.position.set(...W(4.6, 4.6, 12)); jogo.ui.cortina(false, .5); jogo.audio.tocar('multidao'); L.gente.animo = 1;
+    await corte.camera({ pos: W(4.4, 4.8, 12.5), alvo: W(0, 3.4, 0) }, { pos: W(1.9, 2.5, 5.4), alvo: W(.1, 2.05, 0) }, 5); L.gente.animo = .25;
+    await corte.falar('Prefeito', [`Abram espaço, abram espaço! Povo de ${d.nome}, ${t.nome} voltou para casa!`, 'Eu tinha onze anos na última vez que alguém daqui voltou. Achei que não fosse ver isso de novo.'], { ator: prefeito, expressao: 'happy' }); if (fora()) return;
+    prefeito.rot = pr.rot + .9; j.rot = pr.rot - .5; prefeito.tocar('Interact');
+    if (!matou) {
+      await corte.falar('Prefeito', `Em nome do distrito, receba a medalha de ${I} e a chave da sua casa nova. O farol fica aceso o ano inteiro por sua causa.`, { ator: prefeito, expressao: 'happy' }); if (fora()) return;
+      jogo.audio.tocar('sucesso'); jogo.audio.tocar('multidao'); L.gente.animo = 1; await corte.camera({ pos: W(2.6, 2.3, 4.4), alvo: W(.2, 2.1, 0) }, { pos: W(3.4, 2.2, 6.6), alvo: W(0, 6, -4) }, 3.6); L.gente.animo = .45; if (fora()) return;
+      corte.pulou = false; corte.acabar(); const [x, , z] = W(0, 0, 3.4); j.pos.set(x, L.chao(0, 3.4), z); j.rot = pr.rot; jogador.cam.giro = Math.atan2(luto.x - x, luto.z - z); for (const a of criancas) a.paradinha = false; fase = 'lanterna'; livre = true; apontar(lan.position);
+      jogo.ui.objetivo(`Pegue a lanterna de ${P.nome}`, `Ela está ao pé do retrato, num canto da praça`); return;
+    }
+    // a família interrompe
+    const conv = corte.falar('Prefeito', `Em nome do distrito, receba a medalha de ${I} e a…`, { ator: prefeito }); await conv; if (fora()) return;
+    corte.pulou = false; L.gente.animo = 0; jogo.audio.musica('tensao'); mae.p.setExpression?.('angry'); cacula.p.setExpression?.('angry'); const lado = jogo.camera.position; corte.camera({ pos: W(1.3, 2.4, 2.4), alvo: W(2.7, 1.2, 6.2) }, { pos: W(1.9, 1.8, 3.6), alvo: W(2.75, 1.15, 6.2) }, 5); mae.tocar('Attack', { vel: .7 });
+    await corte.falar('Mãe', ['Tira esse sorriso da cara! A gente viu! O país inteiro viu!', ...(dest.houveAlianca ? [`${genero(P, 'Ele', 'Ela')} confiou em você!`] : [])], { ator: mae }); if (fora()) return; await corte.falar('Caçula', 'Vocês brincavam nesta praça!', { ator: cacula }); if (fora()) return;
+    const g1 = por(GUARDA(d, 1), .9, 9, Math.PI), g2 = por(GUARDA(d, 2), 4.6, 8.6, Math.PI); for (const g of [g1, g2]) g.congelado = true; g1.irAte(W(1.6, 0, 6.6)[0], W(1.6, 0, 6.6)[2], 2.4); g2.irAte(W(4, 0, 6.7)[0], W(4, 0, 6.7)[2], 2.4);
+    corte.camera({ pos: W(-1.6, 2.3, 4.2), alvo: W(-.5, 2.05, .2) }, { pos: W(-1.3, 2.25, 3.4), alvo: W(-.5, 2.05, .2) }, 4); prefeito.rot = pr.rot; await corte.falar('Prefeito', 'Guardas, por favor. Hoje é dia de festa.', { ator: prefeito }); if (fora()) return;
+    corte.camera({ pos: W(1.6, 1.9, 3.4), alvo: W(2.8, 1.2, 6.3) }, { pos: W(1.9, 1.8, 3.9), alvo: W(2.8, 1.2, 6.3) }, 8);
+    const v = await corte.falar('Mãe', `Fala o nome ${genero(P, 'dele', 'dela')}! Pelo menos fala o nome ${genero(P, 'do meu filho', 'da minha filha')}!`, { ator: mae, escolhas: [{ texto: `Dizer o nome de ${P.nome}`, valor: 'nome' }, { texto: 'Pedir que soltem os dois', valor: 'soltar' }, { texto: 'Ficar em silêncio', valor: 'silencio' }] }); if (fora()) return;
+    ctx.e.reacaoFamilia = v; corte.pulou = false; if (v !== 'silencio') { corte.camera({ pos: W(2, 2.3, 2.7), alvo: W(.9, 2.1, .3) }, { pos: W(1.8, 2.25, 2.3), alvo: W(.9, 2.1, .3) }, 4); j.rot = pr.rot + .3; await corte.falar(t.nome, v === 'nome' ? `${P.nomeCompleto}. O nome era ${P.nomeCompleto}.` : 'Soltem os dois. Eles têm razão.', { ator: j, expressao: 'sad' }); if (fora()) return; if (v === 'nome') { mae.p.setExpression?.('sad'); } else await corte.falar('Prefeito', 'Não ligue para isso. Podem levar.', { ator: prefeito }); if (fora()) return; }
+    for (const [a, x] of [[g1, 1.6], [mae, 2.4], [cacula, 3.2], [g2, 4]]) { a.congelado = true; a.soltar(); a.irAte(W(x + .6, 0, 13)[0], W(x + .6, 0, 13)[2], 1.25); } jogo.audio.musica('luto');
+    await corte.camera({ pos: W(.2, 3, 1.4), alvo: W(2.9, 1.1, 7) }, { pos: W(.4, 3.3, .8), alvo: W(3.4, .9, 12) }, 5.4); if (fora()) return; L.gente.animo = .7; jogo.audio.tocar('multidao'); await corte.legenda('A família é levada embora. A festa continua até de madrugada.', 4); corte.pulou = false; corte.acabar(); fim(false);
+  }
+  return {
+    cena, get livre() { return livre; }, L, inter, jogador, get fase() { return fase; }, cerimonia, atores,
+    async rodar() {
+      jogo.entrada.bloquear('cena', true); jogo.audio.musica('vitoria'); const p = jogador.pos, f = def.nascer.rot, s = Math.sin(f), c = Math.cos(f), T = L.topo; jogo.camera.position.set(p.x, p.y + 4, p.z);
+      await jogo.ui.capitulo('Epílogo', 'A volta para casa', `Pela primeira vez em muitos anos, o farol de ${d.nome} está aceso.`, 4.5); if (fora()) return false; jogo.ui.faixas(true);
+      await jogo.camadaCena({ de: { pos: W(3, 7, 12), alvo: [T.x, T.y - .5, T.z] }, para: { pos: W(4.5, 5, 16), alvo: W(0, 3, 0) }, dur: 5 }); if (fora()) return false; jogo.ui.faixas(false); jogo.entrada.liberar('cena'); jogador.controle = true; jogador.semCamera = false; jogador.cam.pronta = false; jogador.cam.giro = f; fase = 'livre'; livre = true; apontar(frente);
+      jogo.ui.objetivo('Vá até o palanque', 'O prefeito está esperando. No caminho, fale com quem quiser'); return promessa;
+    },
+    atualizar(dt) {
+      jogador.atualizar(dt); for (const m of moradores) m.atualizar(dt, jogo.camera, jogador.pos); for (const b of bichos) b.atualizar(dt, jogo.camera);
+      for (const a of criancas) if (!a.paradinha) { const g = jogador.ator.rot, x = jogador.pos.x - Math.sin(g) * 1.3 + Math.cos(g) * a.lado * .9, z = jogador.pos.z - Math.cos(g) * 1.3 - Math.sin(g) * a.lado * .9, dx = x - a.pos.x, dz = z - a.pos.z, n = Math.hypot(dx, dz); a.vai = n > (a.vai ? .3 : 1.1); a.mover(dx / (n || 1), dz / (n || 1), a.vai ? Math.min(5.6, 1.6 + n) : 0, dt); } else a.mover(0, 0, 0, dt);
+      for (const a of atores) a.atualizar(dt, jogo.camera); if (livre) inter.atualizar(dt, jogador.pos); if (seta.visible) { const q = seta.userData.p; seta.position.set(q.x, q.y + 2.5 + Math.sin(jogo.tempo * 3) * .14, q.z); seta.rotation.y += dt * 2; } L.atualizar(dt, jogador.pos);
+    },
+    sair() { jogador.dispose(); for (const a of atores) a.dispose(); for (const m of moradores) m.dispose(); for (const b of bichos) b.dispose(); L.sair(); },
+  };
+}

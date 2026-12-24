@@ -1,0 +1,16 @@
+#atelie { right: 0; top: 0; bottom: 0; width: min(560px, 50vw); z-index: 40; background: var(--papel); color: var(--tinta); padding: 20px 28px 18px; overflow: auto; display: flex; flex-direction: column; gap: 9px; }
+#atelie h2 { font-size: 38px; } #atelie > p { margin: 0; font-size: 17px; } #atelie h3 { font-size: 23px; margin-bottom: 4px; } #atelie > .botao { margin-top: auto; }
+#atelie .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#atelie .tres button { text-align: left; background: #fff7e4; color: var(--tinta); border: 0; border-bottom: 5px solid var(--papel2); padding: 6px 10px; vertical-align: top; font: 400 14.5px/1.2 var(--texto); cursor: pointer; }
+#atelie .tres b { display: block; font-size: 18px; margin-bottom: 3px; } #atelie .tres em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; color: #8f2415; }
+#atelie .tres button:hover, #atelie .tres button:focus-visible { background: #ffe9bb; outline: none; } #atelie .tres button[aria-pressed=true] { background: var(--noite2); color: var(--papel); border-color: var(--brasa); } #atelie .tres button[aria-pressed=true] em { color: var(--ambar); }
+#atelie .tres button[disabled] { opacity: .4; cursor: default; }
+#atelie .verba i { display: inline-block; width: 7px; height: 20px; margin-right: 5px; background: #0002; vertical-align: middle; } #atelie .verba i.on { background: var(--ambar); }
+#desfile { inset: 0; z-index: 12; } #desfile .grito { position: absolute; left: 0; right: 0; top: 12vh; text-align: center; font: 700 38px var(--titulo); color: var(--papel); }
+#desfile .alvo { position: absolute; left: 50%; top: 45%; width: 150px; height: 150px; margin: -75px; border: 5px solid var(--papel); } #desfile .anel { position: absolute; left: 50%; top: 45%; width: 150px; height: 150px; margin: -75px; border: 5px solid var(--ambar); }
+#desfile .teclas { position: absolute; left: 0; right: 0; bottom: 11.5vh; display: flex; justify-content: center; gap: 26px; font-size: 19px; } #desfile .teclas span span { margin-right: 4px; }
+#desfile .teclas > span { background: #12172bd8; padding: 6px 12px; } #desfile .teclas .gasta { opacity: .45; }
+#desfile .nota { position: absolute; left: 0; right: 0; top: 63%; text-align: center; font: 700 44px var(--titulo); color: var(--ambar); }
+#flash { inset: 0; background: #fff; opacity: 0; z-index: 11; }
+#encarar { left: 50%; bottom: 13vh; transform: translateX(-50%); text-align: center; width: 420px; z-index: 12; font-size: 20px; } #encarar .barra { height: 16px; margin: 10px 0; } #encarar .barra i { background: var(--brasa); }
+#veu { inset: 0; z-index: 6; box-shadow: inset 0 0 160px 60px #07090f; opacity: 0; }

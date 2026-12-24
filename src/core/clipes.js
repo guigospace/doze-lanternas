@@ -1,0 +1,30 @@
+// clipes.js — dois clipes que o motor não traz: Salto (pose de voo, sem o agachamento que atrasava o pulo) e Correr (com escudo).
+import * as THREE from 'three';
+const G = Math.PI / 180, q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), feitos = new WeakMap();
+const giro = (x, y, z) => q2.setFromEuler(e.set(x * G, y * G, z * G));
+const trilha = (c, osso) => c.tracks.find((t) => t.name === `${osso}.quaternion`);
+/** Amostra uma trilha de rotação em k (0..1). */
+const em = (t, k) => { const n = t.times.length, i = Math.min(n - 1, Math.round(k * (n - 1))); return new THREE.Quaternion().fromArray(t.values, i * 4); };
+function salto(p) {
+  const id = p.clips.Idle, DUR = .8, T = [0, .16, .45, .8], armado = !!(p.config?.rightWeapon || p.config?.leftWeapon), l = [];
+  // [subida, joelhos recolhidos, topo, pernas prontas para o chão] em graus, somados à pose parada (que já segura a arma)
+  const K = { PernaD: [[14, 0, -2], [-46, 0, -4], [-52, 0, -5], [-14, 0, -4]], PernaE: [[-8, 0, 2], [22, 0, 4], [16, 0, 5], [6, 0, 4]], Tronco: [[6, 0, 0], [9, 0, 0], [8, 0, 0], [4, 0, 0]], Cabeca: [[-6, 0, 0], [-7, 0, 0], [-3, 0, 0], [4, 0, 0]], Capa: [[4, 0, 0], [16, 0, 0], [30, 0, 0], [44, 0, 0]],
+    BracoD: armado ? [[0, 0, 0], [-6, 0, -5], [-6, 0, -7], [-2, 0, -4]] : [[10, 0, -6], [30, 0, -18], [14, 0, -30], [-10, 0, -24]], BracoE: armado ? [[0, 0, 0], [-6, 0, 5], [-6, 0, 7], [-2, 0, 4]] : [[-10, 0, 6], [-38, 0, 16], [-24, 0, 28], [-12, 0, 24]] };
+  for (const t of id.tracks) { const [osso, tipo] = t.name.split('.');
+    if (tipo !== 'quaternion' || !K[osso]) { const n = t.getValueSize(), v = Array.from(t.values.slice(0, n)); l.push(new t.constructor(t.name, [0, DUR], [...v, ...v])); continue; }
+    const b = em(t, 0), v = []; for (const r of K[osso]) v.push(...giro(...r).multiply(b).toArray()); l.push(new THREE.QuaternionKeyframeTrack(t.name, T, v)); }
+  const c = new THREE.AnimationClip('Salto', DUR, l); c.userData = {}; return c;
+}
+/** Correr com escudo: o do motor deixa o braço duro e aberto para o lado; aqui o escudo cobre a frente do corpo e balança com a passada. */
+function correr(p) {
+  const run = p.clips.Run, blo = p.clips.Block; if (!run || !blo) return null;
+  const c = run.clone(); c.name = 'Correr'; c.uuid = THREE.MathUtils.generateUUID(); c.userData = { ...run.userData };
+  for (const osso of ['BracoE', 'AntebracoE', 'ArmaE', 'BracoD']) { const t = trilha(c, osso), alvo = trilha(blo, osso); if (!t) continue; t.values = Float32Array.from(t.values); const g = alvo && em(alvo, 1), n = t.times.length;
+    for (let i = 0; i < n; i++) { const f = t.times[i] / c.duration * Math.PI * 2; q1.fromArray(t.values, i * 4); if (osso !== 'BracoD' && g) q1.slerp(g, .62); const s = osso === 'BracoE' ? -11 * Math.cos(f) : osso === 'BracoD' ? 24 * Math.cos(f) : 0; if (s) q1.premultiply(giro(s, 0, 0)); q1.toArray(t.values, i * 4); } }
+  return c;
+}
+export function clipesDoCorpo(p) {
+  const id = p.clips.Idle; if (!id || !p.group.getObjectByName('Quadril') || !p.group.getObjectByName('PernaD')) return;
+  let l = feitos.get(id); if (!l) { l = [salto(p), p.config?.leftWeapon === 'shield' ? correr(p) : null]; feitos.set(id, l); }
+  p.clips.Salto = l[0]; if (l[1]) p.clips.Correr = l[1]; else delete p.clips.Correr;
+}

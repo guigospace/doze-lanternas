@@ -1,0 +1,14 @@
+.mj { left: 50%; bottom: 8%; transform: translateX(-50%); width: 350px; max-width: 92vw; background: #12172be6; color: var(--papel); padding: 9px 14px 11px; z-index: 15; border-bottom: 4px solid var(--ambar); }
+.mj.ok { border-color: var(--musgo); } .mj.mal { border-color: var(--brasa); animation: mjtreme .18s; }
+@keyframes mjtreme { 30% { transform: translateX(calc(-50% - 7px)); } 70% { transform: translateX(calc(-50% + 7px)); } }
+.mj header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; font-size: 17px; margin-bottom: 7px; }
+.mj header small { font-weight: 400; font-size: 15px; color: var(--papel2); white-space: nowrap; }
+.mj .trilho { position: relative; height: 30px; background: #0009; overflow: hidden; }
+.mj .trilho > * { position: absolute; top: 0; bottom: 0; }
+.mj .zona { background: #3d8f7c; } .mj .zona::after { content: ''; position: absolute; inset: 0 35%; background: var(--ambar); }
+.mj .agulha { width: 4px; margin-left: -2px; background: var(--papel); }
+.mj .alvo { width: 22px; margin-left: -11px; border: 3px solid var(--papel); }
+.mj .nota { width: 12px; margin-left: -6px; background: var(--ambar); top: 5px; bottom: 5px; } .mj .nota.boa { background: var(--musgo); } .mj .nota.ma { background: var(--brasa); opacity: .55; }
+.mj .teclas { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; } .mj .teclas .tecla { opacity: .55; min-width: 2em; } .mj .teclas .agora { opacity: 1; background: var(--ambar); } .mj .teclas .foi { background: var(--musgo); color: #fff; border-color: #25594d; opacity: 1; }
+.mj .barra { height: 5px; margin-top: 7px; }
+.mj .pronto { margin: 4px 0; font-size: 16px; line-height: 1.3; }

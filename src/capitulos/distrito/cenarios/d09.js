@@ -1,0 +1,47 @@
+// Cerealto — terraços de grão, mel e cogumelo.
+import * as P from './comum.js';
+const { sm, n2, PI } = P;
+const O = 'D9A83A', G = '6A8C3C', K = 'FBEBB8';
+const degrau = (x, z) => { const a = Math.abs(x); if (a < 10) return 0; const rampa = Math.abs(z - 5) < 1.6; const v = (a - 10) / 4; return (rampa ? Math.min(v, 3) : Math.min(Math.floor(v) + 1, 3)) * 1; };
+const trigal = (o, x0, z0, x1, z1, c = O) => { for (let x = x0; x < x1; x += .42) for (let z = z0; z < z1; z += .42) { const q = P.hash(x * 10 | 0, 1, z * 10 | 0), X = x + q * .2, Z = z + (1 - q) * .2, y = o.mundo.alturaEm(X, Z), h = .55 + q * .35; o.cx(X, y, Z, .07, h, .07, P.mix(c, '9A8A3A', .5)); o.cx(X, y + h, Z, .15, .28, .15, P.mix(c, K, q * .5)); } };
+const cogu = (o, x, y, z, s, c) => { o.cx(x, y, z, .12 * s, .22 * s, .12 * s, 'F3EBD8'); o.cx(x, y + .2 * s, z, .36 * s, .1 * s, .36 * s, c); o.cx(x, y + .3 * s, z, .22 * s, .06 * s, .22 * s, c); };
+export default {
+  abertura: { titulo: 'Cerealto', texto: 'Hoje à noite, dois jovens daqui serão sorteados para a Vigília, um torneio mortal. Você tem três minutos para treinar.' },
+  ceu: { cor: 0xffeab0, intensidade: 3, ceu: 0xcfe4f0, chao: 0x9a8a4a, ambiente: 1.9, direcao: [-9, 12, 6], fundo: 0xdce4d0, neblina: [40, 115] }, tarde: { cor: 0xffa04a, fundo: 0xf0b070, direcao: [-14, 4, 6] },
+  mundo: { altura: (x, z) => degrau(x, z) + (Math.abs(x) > 23 ? Math.floor((Math.abs(x) - 22) / 5 + 1) * 1.2 : 0) + (z < -20 ? Math.min(9, Math.floor((-z - 20) / 4 + 1)) * 1.1 : 0), queda: 3.4 },
+  terreno: { cor: (x, z, h) => { const a = Math.abs(x); if (P.borda(x, z) > 23) return Math.floor(h) % 2 ? P.mix(O, 'E8C45A', n2(x, z, 2)) : P.mix(G, '8CAA50', n2(x, z, 3)); return (a > 10 && Math.abs(z - 5) < 1.6) || (a < 1.7 && z > -1) || (a < 7.4 && z < 0 && z > -12) ? P.mix('CDB078', 'BC9C64', n2(x, z, 2)) : P.mix('7E9C46', '98B058', n2(x, z, 3)); }, lado: () => '9A7A50' },
+  nascer: { x: 0, z: 18, rot: PI }, praca: { x: 0, z: -14, rot: 0 }, sino: { x: 5.6, z: -11.4, rot: -.4 }, palanque: 'B08A54',
+  postos: [
+    { hab: 'forrageio', x: -12.6, z: 9.4, rot: -PI / 2, nome: 'Toras de cogumelo', texto: 'Separar os cogumelos', fazer: (o) => { for (const z of [1.3, 2.1]) { P.corda(o, [-1.8, .3 + (z - 1.3) * .5, z], [1.8, .3 + (z - 1.3) * .5, z], .42, P.MADE); for (let i = 0; i < 7; i++) cogu(o, -1.5 + i * .5, .5 + (z - 1.3) * .5, z, .8 + (i % 3) * .3, ['C8623A', 'E8D8B0', '9A6A9A'][i % 3]); } o.col(0, 1.7, 3.8, 1.2, { base: -1, topo: 1 }); } },
+    { hab: 'medicina', x: 12.6, z: 9.8, rot: PI / 2, nome: 'Casa do mel', texto: 'Dosar o própolis', fazer: (o) => { P.mesa(o, 0, 1.3, { w: 2.2 }); for (let i = 0; i < 4; i++) { o.cx(-.8 + i * .4, .85, 1.3, .26, .34, .26, 'E8A030'); o.cx(-.8 + i * .4, 1.19, 1.3, .2, .06, .2, K); } o.cx(.9, .85, 1.3, .3, .1, .3, 'F3EFD9'); } },
+    { hab: 'forca', x: -6.6, z: 1, rot: -PI / 2, nome: 'Mó de pedra', texto: 'Girar a mó', fazer: (o) => { o.cx(0, 0, 2, 2, .5, 1.4, P.PEDRA); o.cx(0, 0, 2, 1.4, .5, 2, P.PEDRA); o.viva(0, .52, 2, (p) => { p.cx(0, 0, 0, 1.6, .4, 1.1, 'A9A6A0'); p.cx(0, 0, 0, 1.1, .4, 1.6, 'A9A6A0'); p.cx(0, .4, 0, .16, .3, .16, P.MADE); p.cx(.7, .5, 0, 2, .12, .12, P.MAD); }, (m, t) => { m.rotation.y = t * .15; }); o.colC(0, 2, 1, { base: -1, topo: 1 }); P.saco(o, -1.7, 1.2); P.saco(o, -1.6, 1.8); } },
+    { hab: 'folego', x: 7.4, z: 3.6, rot: PI / 2, nome: 'Poço dos baldes', texto: 'Levar água sem derramar', fazer: (o) => { for (let i = 0; i < 8; i++) { const a = i * PI / 4; o.cx(Math.cos(a) * .7, 0, 1.9 + Math.sin(a) * .7, .5, .8, .5, i % 2 ? P.PEDRA : 'A09C96'); } o.cx(0, .5, 1.9, 1, .05, 1, '3E7A94'); for (const s of [-1, 1]) o.cx(s * .8, 0, 1.9, .14, 2.2, .14, P.MADE); P.telhado(o, 2.2, 1.6, 1.2, 'B5613C', { alto: .8 }); o.colC(0, 1.9, .95, { topo: 3 }); for (const x of [-1.6, 1.6]) { o.cx(x, 0, 1, .4, .4, .4, P.MAD); o.cx(x, .36, 1, .32, .05, .32, '5AA0B8'); } } },
+  ],
+  moradores: [
+    { nome: 'Moleira Farelo', x: -8.4, z: -3.4, rot: -1, faz: 'Interact', cada: 3, falas: ['Hoje o moinho para mais cedo por causa da cerimônia. Se quiser treinar força, vem empurrar a mó.', 'Tem semente antiga escondida no espantalho do oeste. Pode mexer, ele não reclama.'] },
+    { nome: 'Ceifeiro', x: 12, z: -2.6, rot: PI / 2, faz: 'Attack', cada: 2.2, arma: 'axe2H', falas: ['Corta o trigo mais em cima e deixa a raiz, que aí ele nasce de novo.', 'São vinte terraços pra subir todo dia. Se um dia precisar correr, suas pernas vão agradecer.'] },
+    { nome: 'Cogumeleira', x: -12.8, z: 13, rot: -PI / 2, faz: 'Interact', cada: 2.6, falas: ['Cogumelo muito colorido quase sempre é venenoso. Na dúvida, não come.', 'Raspa o pé do cogumelo com a unha. Se ficar azul, joga fora.'] },
+    { nome: 'Apicultor', x: 13, z: 13.4, rot: PI / 2, faz: 'Interact', cada: 3.4, cfg: { headwear: 'hunterHat', headwearColor1: K }, falas: ['Mel não estraga nunca. Tenho um pote do meu bisavô que ainda dá pra comer.', 'Lá no alto, atrás da última colmeia, tem uma coisa que alguém esqueceu. Vai ver.'] },
+    { nome: 'Carregadora', x: 0, z: 6, faz: 'anda', rota: [[0, 12], [0, 4], [-4, -4], [5, -3], [2, 5]], falas: ['Dois baldes cheios e trinta degraus. O segredo é não ter pressa, senão derrama tudo.', 'Se sortearem você, a gente cuida da sua família. Ninguém vai passar fome, tá?'] },
+    { nome: 'Vovô Broa', x: 4.4, z: 12.6, rot: -2.4, faz: 'Sit', cfg: { hair: 'bald', accessories: ['beard'], hairColor: 'E8E8EE' }, falas: ['Já comeu hoje? Pega um pão. Ninguém devia ir pra esse sorteio com fome.', 'Eu já vi quarenta e um sorteios. A gente nunca se acostuma.'] },
+  ],
+  bichos: [{ tipo: 'bird', preset: 'hen', x: 4, z: 8, raio: 2.4 }, { tipo: 'bird', preset: 'hen', cfg: { plumage: 'B5613C', belly: 'D9A87A' }, x: 5, z: 9, raio: 2.4 }, { tipo: 'quadruped', preset: 'dog', cfg: { fur: 'D9B06A' }, x: -4, z: 12, raio: 3 }],
+  descobertas: [
+    { x: -20.6, z: -8.4, texto: 'Revirar o espantalho', achado: 'No forro do casaco há sementes embrulhadas numa página de contas. Alguém devia muito dinheiro à capital.', dica: 'Cozinhe as raízes grossas antes de comer. Cruas, elas fazem mal.', hab: 'forrageio' },
+    { x: 20.8, z: 16.4, texto: 'Olhar atrás da colmeia', achado: 'Um favo seco com um anel de palha dentro. Alguém ia fazer um pedido de casamento.', dica: 'Passe mel em ferimentos limpos: ajuda a evitar infecção.', hab: 'medicina' },
+  ],
+  construir(o) {
+    for (const s of [-1, 1]) for (const [z0, z1] of [[-12, -4], [-3.6, 2.8], [12, 19.6]]) for (const k of [0, 1, 2]) { if (k === 0 && z0 !== -12) continue; const a = 10.6 + k * 4; trigal(o, s > 0 ? a : -a - 2.6, z0, s > 0 ? a + 2.6 : -a, z1, k === 1 ? 'C8B848' : O); }
+    trigal(o, -6.8, 14, -3, 19, O);
+    // moinho
+    o.em(-7.8, -8.6 + 1, .6, () => { for (let i = 0; i < 9; i++) { const w = 4 - i * .22; o.cx(0, i * .8, 0, w, .8, w * .72, i % 2 ? 'EFE4CC' : 'E2D4B6'); o.cx(0, i * .8, 0, w * .72, .8, w, i % 2 ? 'EFE4CC' : 'E2D4B6'); } P.cupula(o, 0, 7.2, 0, 1.7, 'B5613C'); o.cx(0, 0, 1.95, 1, 2, .2, P.MADE); P.janelaEm(o, 0, 3.6, 1.6, 0); o.viva(0, 6.6, 1.9, (p) => { p.cx(0, -.2, 0, .4, .4, .5, P.MADE); for (let i = 0; i < 4; i++) { p.cx(0, 0, .1, .14, 4.2, .1, P.MADE, { rz: i * PI / 2 }); } }, () => {}); o.viva(0, 6.6, 2.1, (p) => { for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .02, c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < 7; k++) { const r = .8 + k * .5; p.cx(-s * r + c * .3, c * r - s * -.3 * 0 - .22, .02, Math.abs(c) > .5 ? .84 : .46, Math.abs(c) > .5 ? .46 : .84, .05, k % 2 ? K : 'E8D09A'); } p.cx(-s * 2.1, c * 2.1 - (Math.abs(c) > .5 ? 2.1 : .07), 0, Math.abs(c) > .5 ? .14 : 4.2, Math.abs(c) > .5 ? 4.2 : .14, .1, P.MADE); } p.cx(0, -.2, 0, .5, .4, .4, P.MADE); }, (m, t) => { m.rotation.z = t * .6; }); o.colC(0, 0, 2.05); });
+    for (const [x, z, r, c] of [[8.2, -4.4, -PI / 2, 'B5613C'], [7.6, 9.4, -PI / 2 + .2, 'C98E3A'], [-6.6, 8.6, PI / 2, 'B5613C'], [6.4, 19, PI, 'C98E3A']]) o.em(x, z, r, () => P.casa(o, { w: 4.6, d: 4, h: 2.7, cor: 'F0E0BC', viga: 'A9764E', teto: 'palha', corTeto: c, altoTeto: 2, chamine: true }));
+    for (const [x, z] of [[16.6, 8.2], [16.6, 11], [20.6, 17.6], [19.6, 10]]) o.em(x, z, -PI / 2, () => { o.cx(0, 0, 0, .9, .4, .9, P.MAD); for (let k = 0; k < 3; k++) o.cx(0, .4 + k * .3, 0, .8, .28, .8, k % 2 ? 'F0E0BC' : 'E0B050'); o.cx(0, .5, .4, .3, .06, .06, '3A2A18'); o.cx(0, 1.3, 0, 1, .1, 1, 'B5613C'); o.colC(0, 0, .5, { topo: 1.5 }); });
+    for (const [x, z, c] of [[-20.6, -9.6, '4A5A78'], [16, -7, 'B5613C']]) o.em(x, z, PI * .1, () => { P.boneco(o, 0, 0, 0, { cor: c }); o.cx(0, 1.8, 0, .8, .06, .8, 'C9A45A'); o.cx(0, 1.86, 0, .4, .24, .4, 'C9A45A'); });
+    for (const [x, z] of [[-3.6, 9.4], [-3, 10], [6, -7.4], [6.5, -6.9], [-5.6, -4.6]]) P.saco(o, x, z); for (const [x, z] of [[-9, 14], [4.4, 16.2]]) P.copa(o, x, z, { cor: '7E9C46', r: 1.4 }); P.barril(o, 5.4, 11.6); for (const [x, z] of [[-6.4, -2.6], [6.4, -1], [-2.4, 4.6], [2.4, 14]]) P.poste(o, x, z, { cor: 'FFD070' }); P.varal(o, [-6.4, 2.6, -2.6], [6.4, 2.6, -1], [O, K, G, 'B5613C'], { n: 11 });
+    o.luz(8.2, 2, -4, 0xffc070, 8, 9);
+  },
+  ar: (c) => [P.CLIMAS.polen(c, 'FFE9A0')],
+  arauto: 'Cerealto! Me deram um pão quentinho na chegada. Já quero saber se posso levar mais um.',
+  adeus: { nome: 'Vovô Broa', cfg: { hair: 'bald', accessories: ['beard'], hairColor: 'E8E8EE' }, falas: ['Assei pão desde cedo, pra não ficar pensando no sorteio. Não adiantou muito.', 'Leva um pouquinho de casa com você. Só deixam levar uma coisa.'], objeto: 'um punhado de sementes costurado num paninho' },
+};

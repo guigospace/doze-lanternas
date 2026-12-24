@@ -1,0 +1,100 @@
+// jogo.js — laço principal, troca de capítulos, animações com promessa e jogo salvo.
+import * as THREE from 'three';
+import { Entrada } from './entrada.js';
+import { UI } from './ui.js';
+import { Audio } from './audio.js';
+import { Controle, AJUDA_CONTROLE } from './controle.js';
+import { Toque, AJUDA_TOQUE } from './toque.js';
+import { Eventos, suave } from './util.js';
+import { estadoNovo } from './estado.js';
+
+const CHAVE = 'doze-lanternas', MANUAL = CHAVE + '-salvo';
+// passagens que oferecem salvar: capítulo que acabou → próximo
+const PASSAGENS = { distrito: 'trem', trem: 'capital', entrevista: 'arena', arena: 'final', final: 'epilogo' };
+export const NOMES_CAP = { distrito: 'Capítulo 1: o distrito', trem: 'Capítulo 2: o trem', capital: 'Capítulo 3: a capital', entrevista: 'Capítulo 3: a entrevista', arena: 'Capítulo 4: a arena', final: 'Capítulo 5: a vitória', epilogo: 'Epílogo: a volta para casa' };
+const modulos = import.meta.glob('../capitulos/*/index.js');
+export class Jogo {
+  constructor() {
+    const tela = document.getElementById('tela');
+    this.render = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
+    this.render.shadowMap.enabled = true; this.render.shadowMap.type = THREE.PCFShadowMap;
+    this.render.toneMapping = THREE.ACESFilmicToneMapping; this.render.toneMappingExposure = 1.05;
+    this.camera = new THREE.PerspectiveCamera(58, 1, 0.08, 600);
+    this.entrada = new Entrada(tela); this.audio = new Audio(); this.ui = new UI(this); this.eventos = new Eventos(); this.entrada.controle = new Controle(this);
+    this.estado = estadoNovo(); this.cap = null; this.anims = []; this.pausado = false; this.fps = 60; this.tempo = 0;
+    const op = JSON.parse(localStorage.getItem(CHAVE + '-opcoes') || '{}'); this.opcoes = { volume: .7, musica: .5, sensibilidade: 1, qualidade: 1, vibracao: 1, ...op }; this.aplicarOpcoes();
+    this.entrada.toque = new Toque(this);
+    addEventListener('resize', () => this.redimensionar()); this.redimensionar();
+    this.entrada.aoPerderPonteiro = () => this.pausar(true);
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.cap?.pausavel !== false && (this.pausado || !this.entrada.bloqueada)) this.pausar(!this.pausado); });
+    let ant = performance.now();
+    this.render.setAnimationLoop((t) => { const dt = Math.min(0.05, Math.max(0, (t - ant) / 1000)); this.fps += (1000 / Math.max(1, t - ant) - this.fps) * 0.05; ant = t; if (!this.manual) { this.passo(dt); this.desenhar(); } });
+  }
+  passo(dt) {
+    try { this.entrada.controle.ler(dt); this.entrada.toque.ler(); } catch (e) { console.error(e); }
+    if (!this.pausado && !this.entrada.toque.empe && dt > 0) {
+      this.tempo += dt;
+      for (const a of [...this.anims]) { a.t += dt; const k = Math.min(1, a.t / a.dur); try { a.fn?.(a.ease(k), k); } catch (e) { console.error(e); a.t = a.dur; } if (a.t >= a.dur) { this.anims.splice(this.anims.indexOf(a), 1); a.ok(); } }
+      try { this.cap?.atualizar?.(dt); } catch (e) { console.error(e); }
+    }
+    this.entrada.fimDoQuadro();
+  }
+  desenhar() { if (this.cap?.cena) this.render.render(this.cap.cena, this.camera); }
+  /** Testes: avança a simulação sem esperar o relógio (e sem desenhar). */
+  async avancar(seg, dt = 1 / 30) { this.manual = true; for (let t = 0; t < seg; t += dt) { this.passo(dt); await null; } this.manual = false; }
+  redimensionar() { const w = innerWidth, h = innerHeight; this.render.setPixelRatio(Math.min(devicePixelRatio, this.entrada?.tq ? 1.25 : 1.75) * (this.opcoes?.qualidade ?? 1)); this.render.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  /** fn(k suavizado 0..1, k linear) por `dur` segundos. Promessa. Trocar de capítulo abandona. */
+  animar(dur, fn, ease = suave) { return new Promise((ok) => this.anims.push({ t: 0, dur: Math.max(.001, dur), fn, ease, ok })); }
+  esperar(seg) { return this.animar(seg, null); }
+  /** Move a câmera: de/para {pos:[x,y,z], alvo:[x,y,z]}. Sem `de`, corta direto e anima até `para`. */
+  camadaCena({ de, para = de, dur = 3, ease = suave }) {
+    const v = (a) => new THREE.Vector3(...a), p0 = v(de.pos), a0 = v(de.alvo), p1 = v(para.pos), a1 = v(para.alvo), a = new THREE.Vector3();
+    return this.animar(dur, (k) => { this.camera.position.lerpVectors(p0, p1, k); this.camera.lookAt(a.lerpVectors(a0, a1, k)); }, ease);
+  }
+  /** Capítulos: titulo, criador, distrito, trem, capital, entrevista, arena, final, derrota. */
+  async irPara(nome, parametros = {}) {
+    if (this.trocando || this.entre) return; this.trocando = true; const pergunta = PASSAGENS[this.nomeCap] === nome && !!this.estado.tributo;
+    try {
+      if (this.cap) await this.ui.cortina(true);
+      try { this.cap?.sair?.(); } catch (e) { console.error(e); }
+      this.anims = []; this.cap = null; this.ui.limpar(); this.entrada.controle.extras = []; this.entrada.toque.usos = []; this.entrada.soltarTudo(); this.entrada.usarPonteiro(false); this.camera.fov = 58; this.camera.clearViewOffset(); this.camera.up.set(0, 1, 0); this.camera.updateProjectionMatrix();
+      const m = modulos[`../capitulos/${nome}/index.js`]; if (!m) throw new Error(`capítulo inexistente: ${nome}`);
+      this.estado.capitulo = nome; if (!['titulo', 'prologo', 'criador', 'derrota', 'final'].includes(nome)) this.salvar();
+      if (pergunta && await this.telaDeSalvar(nome) === 'titulo') { nome = 'titulo'; this.estado.capitulo = nome; }
+      const cap = await (await m()).default(this, parametros); this.cap = cap; this.nomeCap = nome;
+      this.ui.cortina(false); this.trocando = false; cap.iniciar?.();
+    } catch (e) { console.error(e); this.ui.cortina(false); this.ui.aviso('Algo falhou ao abrir a cena: ' + e.message, 'ruim', 12); if (nome !== 'titulo') setTimeout(() => this.irPara('titulo'), 0); } finally { this.trocando = false; }
+  }
+  /** Entre dois capítulos: salvar, seguir direto ou parar por hoje. */
+  async telaDeSalvar(nome) {
+    this.entre = true; this.trocando = false;   // libera o foco do controle; `entre` impede outra troca
+    try {
+      return await new Promise((ok) => {
+        const p = this.ui.painel(`<h2>Capítulo concluído</h2><p style="font-size:20px;margin:8px 0 4px">A seguir: ${NOMES_CAP[nome]}.</p><p data-aviso role="status" style="font-size:17px;margin:0 0 16px;min-height:1.5em">Quer salvar o jogo antes de continuar?</p><div style="display:grid;gap:9px"><button class="botao brasa" data-a="salvar">Salvar o jogo</button><button class="botao" data-a="ir">Continuar</button><button class="botao" data-a="titulo">Voltar ao título</button></div>`, { estilo: 'left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);z-index:70' });
+        const b = (a) => p.el.querySelector(`[data-a=${a}]`); b('salvar').focus({ preventScroll: true });
+        p.el.onclick = (e) => {
+          const a = e.target.dataset?.a; if (!a) return;
+          if (a !== 'salvar') { p.fechar(); return ok(a); }
+          const deu = this.salvarManual(); this.audio.tocar(deu ? 'sucesso' : 'erro'); p.el.querySelector('[data-aviso]').textContent = deu ? 'Jogo salvo!' : 'Não foi possível salvar: o navegador bloqueou ou está sem espaço.';
+          if (deu) { b('salvar').textContent = 'Jogo salvo'; b('salvar').disabled = true; b('salvar').classList.remove('brasa'); b('ir').classList.add('brasa'); b('ir').focus({ preventScroll: true }); }
+        };
+      });
+    } finally { this.entre = false; this.trocando = true; }
+  }
+  /** Salvamento do jogador: só muda quando ele pede. O automático (salvar) segue à parte, a cada capítulo. */
+  salvarManual() { try { localStorage.setItem(MANUAL, JSON.stringify({ ...this.estado, salvoEm: Date.now() })); return true; } catch { return false; } }
+  carregarManual() { try { return JSON.parse(localStorage.getItem(MANUAL)); } catch { return null; } }
+  salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(this.estado)); } catch { /* sem espaço ou bloqueado */ } }
+  carregar() { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } }
+  apagarSalvo() { localStorage.removeItem(CHAVE); }
+  aplicarOpcoes() { const o = this.opcoes; this.audio.definirVolume(o.volume); this.audio.definirMusica(o.musica); this.entrada.sensibilidade = o.sensibilidade; localStorage.setItem(CHAVE + '-opcoes', JSON.stringify(o)); if (this.camera) this.redimensionar(); }
+  pausar(sim) {
+    if (sim === this.pausado || !this.cap || this.cap.pausavel === false) return; this.pausado = sim;
+    if (!sim) { this._pp?.remove(); this.entrada.liberar('pausa'); return; }
+    this.entrada.bloquear('pausa'); const o = this.opcoes, tq = this.entrada.tq && this.entrada.toque;
+    const f = (id, n, min, max) => `<label>${n}<input type="range" data-o="${id}" min="${min}" max="${max}" step="0.05" value="${o[id]}"></label>`;
+    this._pp = this.ui.el('div', { id: 'pausa', class: 'interativo', html: `<div class="folha"><h2>Pausa</h2>${f('volume', 'Volume', 0, 1)}${f('musica', 'Música', 0, 1)}${f('sensibilidade', 'Sensibilidade', .2, 2.5)}${f('qualidade', 'Resolução', .5, 1)}${this.entrada.gp ? `<label>Vibração<input type="checkbox" data-o="vibracao" ${o.vibracao ? 'checked' : ''}></label><div class="gp-ajuda">${AJUDA_CONTROLE.map(([b, t]) => `<span class="tecla fixo"${/^[ABXY]$/.test(b) ? ` data-b="${b}"` : ''}>${b}</span><span>${t}</span>`).join('')}</div>` : ''}${tq ? `${navigator.vibrate ? `<label>Vibração<input type="checkbox" data-o="vibracao" ${o.vibracao ? 'checked' : ''}></label>` : ''}<dl class="tq-ajuda">${AJUDA_TOQUE.map(([b, t]) => `<div><dt>${b}</dt><dd>${t}</dd></div>`).join('')}</dl>` : ''}<button class="botao brasa" data-a="ok">Continuar</button>${tq?.podeTelaCheia ? `<button class="botao" data-a="cheia">${tq.emTelaCheia ? 'Sair da tela cheia' : 'Tela cheia'}</button>` : ''}<button class="botao" data-a="sair">Voltar ao título</button></div>` });
+    this._pp.oninput = (e) => { o[e.target.dataset.o] = e.target.type === 'checkbox' ? +e.target.checked : +e.target.value; this.aplicarOpcoes(); };
+    this._pp.onclick = (e) => { const a = e.target.dataset?.a; if (a === 'cheia') this.entrada.toque.telaCheia(); if (a) this.pausar(false); if (a === 'sair') this.irPara('titulo'); };
+  }
+}

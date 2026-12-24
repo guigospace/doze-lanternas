@@ -1,0 +1,47 @@
+// Gélida — serrarias de gelo na geleira.
+import * as P from './comum.js';
+const { sm, n2, borda, PI } = P;
+const G1 = '8FB8D4', G2 = '35506B', N = 'F2F7FA';
+const bloco = (o, x, y, z, w = 1, h = .8, d = .8, r = 0) => { o.cx(x, y, z, w, h, d, P.mix(G1, 'C9E4F2', P.hash(x * 9 | 0, y * 9 | 0, z * 9 | 0)), { ry: r }); o.cx(x, y + h, z, w * .94, .05, d * .94, N, { ry: r }); };
+export default {
+  abertura: { titulo: 'Gélida', texto: 'Hoje à noite, dois jovens daqui serão sorteados para a Vigília, um torneio mortal. Você tem três minutos para treinar.' },
+  ceu: { cor: 0xeaf4ff, intensidade: 2.3, ceu: 0xb8d4ec, chao: 0x7a94ac, ambiente: 2, direcao: [-9, 8, 6], fundo: 0xb4ccde, neblina: [24, 85] }, tarde: { cor: 0xffa8a0, fundo: 0x8a9ac4, direcao: [-13, 3.4, 7] },
+  mundo: { altura: (x, z) => { const poco = Math.hypot(x - 12, z - 7); if (poco < 4.2) return -.5 - sm(-poco, -4.2, -2) * 2; return sm(borda(x, z), 20.5, 24) * (5 + Math.floor(n2(x, z, 5) * 5) * 1.6) + sm(borda(x, z), 26, 50) * 10 + n2(x, z, 6) * .3; }, agua: -.35, fundo: .5 },
+  terreno: { cor: (x, z, h) => h < -.2 ? '4A7A98' : Math.hypot(x - 12, z - 7) < 5.6 ? 'C4DCEA' : h > 3 ? P.mix(N, 'DCE8F2', n2(x, z, 3)) : P.mix('E4EEF5', 'F6FAFC', n2(x, z, 4)), lado: () => '86B4D2' }, agua: { cor: '2A5A78', opacidade: .85, brilho: 'DDF2FF' },
+  nascer: { x: 0, z: 17, rot: PI }, praca: { x: 0, z: -14, rot: 0 }, sino: { x: 5.4, z: -11.4, rot: -.4 }, palanque: '6A6A70',
+  postos: [
+    { hab: 'tempera', x: 9.4, z: 12.4, rot: 2.6, nome: 'Tina de degelo', texto: 'Aguentar a água gelada', fazer: (o) => { o.cx(0, 0, 1.4, 1.6, .7, 1.2, P.MAD); o.cx(0, .6, 1.4, 1.4, .06, 1, '5AA0C0'); for (const x of [-.4, .3]) o.cx(x, .64, 1.4 + x * .4, .3, .1, .24, 'DDF2FF'); o.cx(0, .2, 1.4, 1.66, .08, 1.26, P.FERRO); o.col(0, 1.4, 1.6, 1.2, { base: -1, topo: .8 }); o.cx(1.4, 0, 1.3, .1, 1.7, .1, P.MADE); o.cx(1.4, 1.2, 1.4, .5, .5, .1, 'B8432E'); } },
+    { hab: 'forca', x: -4.6, z: 7, rot: -PI / 2, nome: 'Trenó de blocos', texto: 'Arrastar o bloco', fazer: (o) => { for (const s of [-1, 1]) o.cx(s * .6, 0, 2, .12, .16, 2.6, P.MADE); o.cx(0, .16, 2, 1.5, .1, 2.2, P.MAD); bloco(o, 0, .26, 2, 1.3, 1, 1.6); P.corda(o, [-.5, .3, .8], [0, .05, .3], .06, 'C9A86A'); o.col(0, 2, 1.6, 2.6, { base: -1, topo: 1.4 }); } },
+    { hab: 'folego', x: 14.4, z: 2.4, rot: -.4, nome: 'Buraco no gelo', texto: 'Mergulhar sob o gelo', fazer: (o) => { o.cx(-1.2, 0, .4, .12, 1.6, .12, P.MADE); o.cx(-1.2, 1.5, .5, .4, .3, .04, 'B8432E'); P.corda(o, [-1.2, .5, .4], [0, -.4, 2.4], .05, 'E8DCC0'); o.cx(1.2, 0, .6, .6, .4, .5, P.MAD); } },
+    { hab: 'laminas', x: -12, z: -1.4, rot: -PI / 2, nome: 'Talha de gelo', texto: 'Talhar o bloco de gelo', fazer: (o) => { P.mesa(o, 0, 1.4, { w: 2, d: 1, h: .7 }); bloco(o, -.3, .7, 1.4, .8, .9, .6); o.cx(.7, .7, 1.4, .1, .05, .6, 'D9E0E6'); o.cx(.5, .7, 1.4, .1, .05, .5, P.FERRO); } },
+  ],
+  moradores: [
+    { nome: 'Serrador', x: -11, z: 5, rot: -PI / 2, faz: 'Interact', cada: 1.8, falas: ['Se ouvir o gelo estalar, para e volta devagar pelo mesmo caminho. Nunca corre.', 'Tá vendo esse bloco? Vai pra capital, pra gelar bebida de festa. A gente quase congela por isso.'] },
+    { nome: 'Baleeira', x: 7, z: 5.6, rot: 1.4, faz: 'Attack', cada: 3.4, arma: 'spear', falas: ['A gente só leva a baleia que já chega morta na praia. Dá pra alimentar a vila inteira.', 'Passa atrás das costelas de baleia, lá no fundo. O vento faz um som bonito nelas.'] },
+    { nome: 'Puxador de trenó', x: 0, z: 3, faz: 'anda', rota: [[0, 9], [3, 0], [-4, 1], [-3, 10]], falas: ['No frio, o pior é suar, porque depois o suor congela. Anda num ritmo que você aguente.', 'Põe o gorro, vai. A gente perde muito calor pela cabeça.'] },
+    { nome: 'Cozinheira', x: 3.6, z: 10.4, rot: -2.2, faz: 'Interact', cada: 2.6, falas: ['Fiz sopa pra todo mundo que vai pro sorteio. Toma enquanto tá quente.', 'Se for passar frio, come coisa gordurosa. Ajuda o corpo a se esquentar.'] },
+    { nome: 'Talhadora', x: -12, z: -4.4, rot: -PI / 2, faz: 'Attack', cada: 2.4, arma: 'dagger', falas: ['Procura o veio do gelo e bate de leve ali. Ele racha sozinho, nem precisa de força.', 'Fiz uma estátua do meu irmão, que foi pra Vigília. Todo inverno eu faço de novo.'] },
+    { nome: 'Velho Degelo', x: -3.4, z: 13.4, rot: 1.2, faz: 'Sit', falas: ['Quando o frio apertar, não fica parado. Mexe os dedos, anda, conversa com alguém.', 'Tem um bilhete preso no gelo, lá na parede oeste. Raspa a geada que dá pra ler.'] },
+  ],
+  bichos: [{ tipo: 'quadruped', preset: 'wolf', cfg: { fur: 'D8DEE6', belly: 'F6FAFC', maneColor: 'FFFFFF' }, x: -7, z: 12, raio: 2.4, escala: .85 }, { tipo: 'quadruped', preset: 'wolf', cfg: { fur: '8A94A0', belly: 'E8ECF0' }, x: -8, z: 14, raio: 2.4, escala: .85 }],
+  descobertas: [
+    { x: 17, z: -14.4, texto: 'Ouvir o vento nas costelas', achado: 'Alguém fez furos nos ossos. Quando o vento passa, o esqueleto toca como uma flauta.', dica: 'Para se abrigar na neve, cave um buraco pequeno e feche a entrada. Quanto menor, mais quente.', hab: 'tempera' },
+    { x: -19.8, z: 10, texto: 'Raspar a geada', achado: 'Dentro do gelo, um bilhete ainda legível: "Cheguei até aqui. Dá para ir mais longe".', dica: 'Roupa molhada é muito perigosa no frio. Seque a sua antes de dormir.', hab: 'folego' },
+  ],
+  construir(o) {
+    // serraria: serra gigante que sobe e desce
+    o.em(-15.6, 4.6, PI / 2, () => { for (const s of [-1, 1]) for (const z of [-1.6, 1.6]) o.cx(s * 2.6, 0, z, .3, 5, .3, P.MADE); P.telhado(o, 5, 5.6, 4, G2, { alto: 1.4 }); for (let i = 0; i < 6; i++) o.cx(0, 5 + i * .2 + .2, 0, 5.8, .06, 4.2 * (1 - i / 7), N); bloco(o, 0, .5, 0, 3.4, 2, 2); o.cx(0, 0, 0, 4.4, .5, 1.4, P.MAD); o.cx(0, .5, 0, .08, 2.06, 2.04, '4A7A98'); o.viva(0, 3, 0, (p) => { p.cx(0, -1.6, 0, .06, 2.4, .6, 'C9D3DA'); for (let i = 0; i < 9; i++) p.cx(0, -1.6 + i * .27, .34, .06, .14, .14, 'AEB9C2'); p.cx(0, .8, 0, 1.4, .16, .3, P.MADE); p.cx(0, -1.8, 0, 1.4, .16, .3, P.MADE); }, (m, t) => { m.position.y = m.position.y * 0 + Math.sin(t * 3) * .45; }); o.col(0, 0, 5.6, 3); });
+    // ossada: arcos de costelas brancas
+    o.em(15.6, -11, .5, () => { for (let i = 0; i < 7; i++) { const s = 1 - Math.abs(i - 2.5) * .12, z = -4.6 + i * 1.5; for (const q of [-1, 1]) for (let k = 0; k < 7; k++) { const a = .15 + k / 6 * 1.35; o.cx(q * Math.cos(a) * 2.5 * s, Math.sin(a) * 4 * s - .3, z, .34, .8 * s, .3, k % 2 ? 'EDE6D6' : 'DDD4C0', { rz: q * (a - .2) * .9 }); } o.cx(0, 3.7 * s, z, .6, .5, .9, 'E4DBC8'); for (const q of [-1, 1]) o.colC(q * 2.4 * s, z, .3); } o.cx(0, 0, 6.8, 2, 1.4, 2, 'EDE6D6', { col: true }); o.cx(0, .3, 8.4, 1.2, .8, 1.8, 'DDD4C0', { col: true }); for (const s of [-1, 1]) o.cx(s * .95, .8, 6.9, .2, .4, .5, '4A443C'); });
+    const cabana = (x, z, r, w = 4.6) => o.em(x, z, r, () => { P.casa(o, { w, d: 4, h: 2.5, cor: '6A5A50', viga: '4A3E38', corTeto: G2, altoTeto: 2.2, chamine: true, janela: 'FFC060', base: G1 }); for (let i = 0; i < 9; i++) o.cx(0, 2.6 + i * .24, 0, w + .5, .1, Math.max(.3, 4.5 * (1 - i / 9.5)), N); });
+    cabana(8, -5, -PI / 2); cabana(6.6, 18, PI + .3); cabana(-9, 18.6, PI - .3); cabana(-8.6, -8.4, PI / 2, 4.2); cabana(18.4, 14.4, -PI / 2 - .4);
+    for (const [x, z, y, r] of [[-17, 12, 0, .2], [-15.8, 12.4, 0, .1], [-16.4, 12.2, .85, .4], [-17, -6, 0, 0], [-18.2, -6.2, 0, .1], [-17.6, -6, .85, .2], [-8, 1.4, 0, .5], [4, -7.6, 0, .3], [8.4, 1.4, 0, .4]]) { bloco(o, x, y, z, 1.1, .8, .9, r); o.col(x, z, 1.1, .9, { base: y, topo: y + .85, rot: r }); }
+    for (const [x, z, h] of [[-19, -14, 5], [-14, -17, 6], [9.6, -17, 5.4], [19, 20, 5], [-18.8, 18, 5.6], [2.6, 21, 4.6]]) P.pinheiro(o, x, z, { h, cor: '3A5A5A', neve: true });
+    o.em(2.4, 11.8, 0, () => { for (let i = 0; i < 6; i++) { const a = i * PI / 3; o.cx(Math.cos(a) * .6, 0, Math.sin(a) * .6, .3, .2, .3, P.PEDRA); } P.fogo(o, 0, .1, 0, { s: .9, forca: 24 }); o.cx(0, 1.1, 0, .6, .4, .6, '3A3A40'); for (const s of [-1, 1]) o.cx(s * .6, 0, 0, .08, 1.7, .08, P.MADE); o.cx(0, 1.64, 0, 1.4, .08, .08, P.MADE); o.colC(0, 0, .8, { topo: 2 }); });
+    for (const [x, z] of [[-6, -2], [6, -1], [-6, -9], [4, 6.6]]) P.poste(o, x, z, { cor: 'FFB050' }); P.varal(o, [-6, 2.6, -2], [6, 2.6, -1], ['B8432E', N, G1, G2]); o.em(-10.4, -1, 0, () => o.luz(0, 2, 0, 0x9fd8ff, 5, 8));
+    for (let i = 0; i < 10; i++) { const a = i * PI / 5 + .3; bloco(o, 12 + Math.cos(a) * 4.7, 0, 7 + Math.sin(a) * 4.7, .6, .2 + (i % 3) * .1, .4, a); }
+  },
+  ar: (c) => [P.CLIMAS.neve(c)],
+  arauto: 'Gélida! Eu não sinto mais as orelhas. Alguém pode me dizer se elas ainda estão aqui?',
+  adeus: { nome: 'Velho Degelo', cfg: { accessories: ['beard'], hairColor: 'E8E8EE', hair: 'long' }, falas: ['Não chora agora, que a lágrima congela. Depois, no trem, pode chorar à vontade.', 'Escolhe uma coisa pra levar. Pra você lembrar que tem gente te esperando aqui.'], objeto: 'um osso de baleia entalhado, gasto de tanto andar no bolso' },
+};

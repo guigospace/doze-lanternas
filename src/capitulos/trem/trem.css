@@ -1,0 +1,24 @@
+#dossie { position: absolute; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(420px, 1.05fr); background: #0e1a22f2; color: var(--papel); }
+#dossie .grade { padding: 26px 18px 26px 30px; overflow: auto; }
+#dossie .topo { display: flex; justify-content: space-between; align-items: end; margin-bottom: 14px; }
+#dossie .topo h2 { font-size: 40px; } #dossie .fichas { font-size: 16px; color: var(--papel2); }
+#dossie .fichas i { display: inline-block; width: 13px; height: 18px; margin-left: 5px; background: var(--ambar); vertical-align: middle; } #dossie .fichas i.gasta { background: #ffffff22; }
+#dossie .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+#dossie .lista button { position: relative; background: #1b2c37; border: 0; border-bottom: 4px solid var(--c, #456); padding: 0; cursor: pointer; aspect-ratio: 1; color: var(--papel); font: 700 14px var(--texto); overflow: hidden; }
+#dossie .lista button:hover, #dossie .lista button:focus-visible { background: #2b4656; outline: 2px solid var(--papel); }
+#dossie .lista button[aria-pressed=true] { background: #37586b; outline: 3px solid var(--ambar); }
+#dossie img { image-rendering: pixelated; display: block; width: 100%; height: 100%; object-fit: contain; }
+#dossie .lista b { position: absolute; left: 0; top: 0; background: #0b0e1acc; padding: 0 6px; } #dossie .lista .ok { position: absolute; right: 4px; top: 2px; color: var(--ambar); font-size: 18px; }
+#dossie .ficha { background: var(--papel); color: var(--tinta); padding: 34px 40px 26px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+#dossie .cab { display: flex; gap: 22px; align-items: center; } #dossie .cab > div:first-child { width: 168px; height: 168px; background: var(--noite2); flex: none; }
+#dossie .cab h2 { font-size: 46px; } #dossie .cab p { margin: 6px 0 0; font-size: 19px; }
+#dossie .nota { font: 700 44px/1 var(--titulo); color: var(--brasa); }
+#dossie .hab { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; align-items: center; } #dossie .hab .barra { background: #0002; } #dossie .hab .barra i { background: var(--musgo); }
+#dossie .pista { font-size: 20px; border-left: 5px solid var(--ambar); padding: 4px 0 4px 14px; margin: 0; } #dossie .segredo { background: var(--noite2); color: var(--papel); padding: 14px 18px; font-size: 19px; } #dossie .segredo b { color: var(--ambar); }
+#dossie .acoes { margin-top: auto; display: flex; gap: 12px; flex-wrap: wrap; }
+#gravacao { inset: 0; z-index: 5; background: repeating-linear-gradient(#0000 0 3px, #06202a30 3px 5px), radial-gradient(ellipse at center, #0000 52%, #04121ac8); }
+#gravacao p { position: absolute; left: 0; right: 0; top: 11vh; text-align: center; margin: 0; font: 700 34px var(--titulo); color: #c9f4ff; } #gravacao small { display: block; font: 400 18px var(--texto); color: var(--papel); }
+#gravacao .lampada { position: absolute; right: 9vw; top: 17vh; width: 74px; height: 92px; background: #22303a; border: 6px solid #0b0e1a; } #gravacao .conta { position: absolute; left: 9vw; top: 17vh; font: 700 20px var(--texto); color: #c9f4ff; }
+#bandeja { left: 50%; bottom: 11vh; transform: translateX(-50%); text-align: center; } #bandeja .nivel { position: relative; width: 340px; height: 14px; background: #0009; margin: 8px auto 0; } #bandeja .nivel i { position: absolute; top: -5px; width: 8px; height: 24px; background: var(--ambar); left: 50%; }
+#bandeja .aviso { font: 700 36px var(--titulo); min-height: 44px; color: var(--papel); }
+@media (max-width: 900px) { #dossie { grid-template-columns: 1fr; overflow: auto; } #dossie .grade, #dossie .ficha { overflow: visible; } }

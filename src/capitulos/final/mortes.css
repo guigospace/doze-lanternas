@@ -1,0 +1,4 @@
+.mortes { margin: 18px 0; flex: none; } .mortes h2 { font-size: 27px; color: var(--ambar); margin: 0 0 8px; }
+.mortes ol { list-style: none; margin: 0; padding: 0 8px 0 0; max-height: 34vh; overflow: auto; display: grid; gap: 4px; }
+.mortes li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; background: #ffffff10; padding: 5px 10px; font-size: 17px; } .mortes li.eu { background: #d8432b55; } .mortes li > span { color: var(--papel2); font-weight: 700; }
+.mortes small { display: block; font-size: 15px; color: var(--papel2); } .mortes i { font-style: normal; opacity: .75; font-size: 15px; } .mortes p { font-size: 15px; color: var(--cinza); margin: 8px 0 0; }

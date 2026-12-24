@@ -1,0 +1,237 @@
+/* toque.css — comandos na tela (só com body.tq) e ajustes para telas baixas. Nada aqui muda o jogo no computador. */
+:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
+#tq, #tq-gira { display: none; }
+body.tq, body.tq #tela { touch-action: none; overscroll-behavior: none; }
+body.tq { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body.tq input { -webkit-user-select: text; user-select: text; }
+body.tq #tq { display: block; }
+.tq-zona { position: fixed; inset: 0; z-index: 1; display: none; touch-action: none; }
+.tq-bts, .tq-topo, .tq-alav { position: fixed; z-index: 3; pointer-events: none; }
+.tq-bts { inset: 0; }
+
+/* alavanca: descansa embaixo à esquerda e vai para onde o dedo encosta */
+.tq-alav { left: calc(84px + var(--sl)); top: calc(100% - 84px - var(--sb)); width: 108px; height: 108px; margin: -54px; border-radius: 50%; border: 3px solid #f4e4c455; background: #12172b55; opacity: .75; }
+.tq-alav.on { opacity: 1; border-color: #f4e4c4aa; } .tq-alav.corre { border-color: var(--ambar); }
+.tq-alav i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #f4e4c4cc; box-shadow: 0 3px 0 #0006; } .tq-alav.corre i { background: var(--ambar); }
+
+/* botões */
+.tq-b { display: grid; place-content: center; text-align: center; pointer-events: auto; touch-action: none; width: 62px; height: 58px; padding: 2px; font: 700 14px/1.05 var(--texto); color: var(--papel); background: #12172bc4; border-bottom: 4px solid #07090fcc; box-shadow: inset 0 0 0 2px #f4e4c440; }
+.tq-b.on { background: var(--ambar); color: var(--tinta); border-color: #b9741b; } .tq-b.liga { box-shadow: inset 0 0 0 3px var(--ambar); }
+.tq-b[hidden] { display: none; }
+.tq-bts > .e, .tq-bts > .d { position: absolute; bottom: calc(18px + var(--sb)); display: flex; gap: 12px; align-items: end; } .tq-bts > .e { left: calc(18px + var(--sl)); } .tq-bts > .d { right: calc(18px + var(--sr)); }
+.tq-bts:not(.luta) .tq-b { width: 70px; height: 66px; font-size: 16px; } .tq-bts:not(.luta) .tq-b.g { width: 92px; height: 84px; font-size: 18px; }
+.tq-bts.luta .tq-b { position: absolute; right: calc(var(--x) + var(--sr)); bottom: calc(var(--y) + var(--sb)); }
+.tq-bts.luta [data-c=Mouse0] { --x: 14px; --y: 14px; width: 88px; height: 88px; font-size: 18px; background: #d8432bd9; border-color: #8f2415; } .tq-bts.luta [data-c=Mouse0].on { background: #ff7a5e; }
+.tq-bts.luta [data-c=Mouse2] { --x: 14px; --y: 110px; width: 74px; } .tq-bts.luta [data-c=Space] { --x: 110px; --y: 14px; } .tq-bts.luta [data-c=KeyQ] { --x: 110px; --y: 80px; }
+.tq-bts.luta [data-c=KeyC] { --x: 180px; --y: 14px; height: 52px; font-size: 13px; } .tq-bts.luta [data-c=KeyR] { --x: 14px; --y: 176px; width: 74px; height: 50px; font-size: 13px; } .tq-bts.luta [data-c=KeyF] { --x: 96px; --y: 146px; height: 50px; }
+.tq-bts .tq-b.tq-acao { position: absolute; left: auto; right: calc(120px + var(--sr)); bottom: calc(20px + var(--sb)); width: auto; max-width: 46vw; min-width: 132px; height: auto; min-height: 58px; padding: 6px 14px 8px; font-size: 16px; line-height: 1.15; overflow: hidden; background: #12172be8; box-shadow: inset 0 0 0 2px var(--ambar); }
+.tq-bts.luta .tq-b.tq-acao { right: calc(182px + var(--sr)); bottom: calc(108px + var(--sb)); max-width: 38vw; } .tq-b.tq-acao[hidden] { display: none !important; }
+.tq-acao b { color: var(--ambar); font-size: 14px; } .tq-acao.on b { color: var(--tinta); } .tq-bts .tq-acao.on { background: var(--ambar); } .tq-acao i { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--brasa); }
+.tq-topo { top: calc(10px + var(--st)); right: calc(12px + var(--sr)); display: flex; gap: 8px; } .tq-topo .tq-b { min-width: 52px; width: auto; height: 50px; padding: 0 12px; }
+.tq-ii { width: 16px; height: 20px; border: solid var(--papel); border-width: 0 5px; box-sizing: border-box; }
+.tq-cheia { position: fixed; z-index: 3; display: none; right: calc(16px + var(--sr)); top: calc(14px + var(--st)); min-height: 48px; font: 700 17px var(--texto); padding: 0 18px; color: var(--papel); background: #12172bd8; border: 0; border-bottom: 4px solid #0b0f1f; }
+body.tq-empe #tq-gira { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; text-align: center; padding: 24px; background: #0b0e1a; color: var(--papel); touch-action: none; }
+#tq-gira i { display: block; width: 58px; height: 100px; margin: 0 auto 34px; border: 6px solid var(--ambar); border-radius: 10px; animation: tq-vira 2.6s infinite; } #tq-gira h2 { font-size: 40px; } #tq-gira p { max-width: 17em; margin: 12px auto 0; color: var(--papel2); }
+@keyframes tq-vira { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+
+/* dicas que viram botão */
+body.tq #dica { display: none; } body.tq [data-toca] { pointer-events: auto; touch-action: none; cursor: pointer; }
+body.tq #ui .tq-pular { left: calc(16px + var(--sl)) !important; right: auto !important; top: calc(9vh + 8px) !important; bottom: auto !important; width: auto !important; min-width: 150px; min-height: 48px; padding: 11px 16px 8px; text-align: left !important; background: #12172bd8; color: var(--papel); font-size: 16px !important; opacity: 1 !important; }
+body.tq .tecla.tecla { border-radius: 0; } body.tq .mj .pronto[data-toca] { background: var(--brasa); padding: 12px; text-align: center; font-size: 18px; } body.tq .pronto[data-toca] .tecla, body.tq .trcomeca .tecla, body.tq #desfile .tecla { display: none; }
+body.tq .vd-canal[data-toca] { min-height: 52px; } body.tq .cr-sorte kbd, body.tq .cr-teclas, body.tq .tr .sai { display: none; }
+body.tq .segue .tecla { font-size: 16px; padding: 2px 12px; }
+body.tq #desfile .teclas > span { min-width: 120px; min-height: 60px; display: grid; place-content: center; text-align: center; background: #12172be8; box-shadow: inset 0 0 0 2px #f4e4c440; font-weight: 700; } body.tq #desfile .teclas > span:active { background: var(--ambar); color: var(--tinta); } body.tq #desfile .teclas { bottom: calc(10vh + var(--sb)); gap: 14px; }
+.tq-ajuda { display: grid; grid-template-columns: 1fr; gap: 3px; margin: 4px 0; font-size: 15px; } .tq-ajuda div { display: flex; gap: 6px; } .tq-ajuda dt { font-weight: 700; } .tq-ajuda dd { margin: 0; }
+body.tq #pausa input[type=range] { height: 34px; } body.tq #pausa input[type=checkbox], body.tq .vd-inv input[type=checkbox] { width: 26px; height: 26px; }
+body.tq #ui .cr-placa::after { content: ''; position: absolute; inset: -12px -6px; } body.tq .cr-corpo, body.tq .cr-pagina, body.tq .folha { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* HUD com os comandos na tela: vida em cima à esquerda, itens embaixo no meio */
+body.tq .hud-corpo { left: calc(16px + var(--sl)); top: calc(12px + var(--st)); bottom: auto; width: 200px; } body.tq .hud-est { position: absolute; left: 0; top: 122px; width: 230px; } body.tq .hud-corpo .vida { height: 15px; }
+body.tq .hud-topo { top: calc(6px + var(--st)); } body.tq .hud-topo canvas { width: min(300px, 34vw); height: 34px; } body.tq .hud-topo .l { font-size: 14px; gap: 12px; padding: 1px 10px; }
+body.tq .hud-atalhos { bottom: calc(12px + var(--sb)); pointer-events: auto; touch-action: none; left: 46%; } body.tq .hud-atalhos div { width: 50px; height: 50px; } body.tq .hud-atalhos div:nth-child(n + 5) { display: none; } body.tq .hud-atalhos div:active { background: var(--ambar); }
+body.tq .hud-mao { left: 46%; right: auto; transform: translateX(-50%); bottom: calc(68px + var(--sb)); min-width: 0; width: 215px; font-size: 14px; padding: 3px 8px; text-align: center; } body.tq .hud-mao small { display: none; } body.tq .hud-pop { right: calc(150px + var(--sr)); top: calc(14px + var(--st)); bottom: auto; width: 86px; font-size: 13px; text-align: left; }
+body.tq:has(#ui .hud-corpo) #objetivo { left: calc(16px + var(--sl)); top: calc(74px + var(--st)); max-width: 230px; padding: 6px 10px; font-size: 15px; line-height: 1.2; } body.tq:has(#ui .hud-corpo) #objetivo small { font-size: 13px; }
+body.tq-jogo #avisos, body.tq:has(#ui .hud-corpo) #avisos { right: calc(12px + var(--sr)); top: calc(68px + var(--st)); gap: 5px; } body.tq-jogo #avisos > div { font-size: 15px; max-width: 240px; padding: 5px 10px; line-height: 1.25; } body.tq-jogo #avisos > div:nth-last-child(n + 4) { display: none; }
+body.tq-jogo #legenda, body.tq:has(#ui:not(.faixas) .hud-corpo):not(:has(.vd-pavio)) #legenda { bottom: auto; top: calc(66px + var(--st)); max-width: 36vw; font-size: 16px; padding: 5px 12px; } body.tq .hud-alerta { top: calc(62px + var(--st)); font-size: 20px; } body.tq .hud-alerta small { font-size: 14px; }
+body.tq .vd-canal { bottom: calc(116px + var(--sb)); width: 280px; left: 46%; } body.tq .mj { bottom: calc(12px + var(--sb)); width: min(330px, 44vw); left: 46%; } body.tq .mj header small { white-space: normal; text-align: right; }
+body.tq .vd-pavio { top: 8px; } body.tq .vd-mortos { top: 70px; right: calc(110px + var(--sr)); } body.tq .vd-inv { user-select: none; }
+body.tq .vd-inv button { min-height: 44px; } body.tq .vd-inv .det .bts button { min-height: 48px; } body.tq .vd-olho .botao { margin-left: 8px; }
+
+/* treinos: a ficha sobe, para os polegares ficarem livres embaixo */
+body.tq .tr { bottom: auto; top: calc(6px + var(--st)); width: min(620px, 66vw); padding: 5px 14px 8px; } body.tq .tr h3 { font-size: 21px; } body.tq .tr header b { font-size: 18px; } body.tq .tr p { font-size: 15px; line-height: 1.3; } body.tq .tr.valendo p { display: none; }
+body.tq .trpop { top: 34%; font-size: 34px; } body.tq .trpop.conta { top: 32%; font-size: 90px; } body.tq .trcomeca { top: 62%; } body.tq #c-ar { bottom: 11vh; }
+
+/* telas baixas (celular deitado) */
+/* :root dá peso para vencer o CSS dos capítulos, que carrega depois */
+@media (max-height: 540px) {
+  :root #ui .folha.interativo { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: auto; }
+  :root .folha { padding: 14px 18px; }
+  :root .botao { font-size: 17px; min-height: 48px; padding: 6px 18px 4px; }
+  :root #objetivo { left: max(16px, var(--sl)); top: 12px; padding: 6px 10px; font-size: 16px; line-height: 1.25; max-width: 280px; }
+  :root #objetivo small { font-size: 14px; }
+  :root #avisos { right: max(14px, var(--sr)); top: 12px; }
+  :root #avisos > div { font-size: 16px; max-width: 300px; }
+  :root #legenda { font-size: 17px; bottom: 6%; padding: 5px 14px; }
+  :root #dialogo { bottom: 8px; width: min(760px, calc(96vw - var(--sl) - var(--sr))); }
+  :root #dialogo h3 { font-size: 20px; padding: 3px 12px 5px; }
+  :root #dialogo .folha { font-size: 17px; line-height: 1.3; min-height: 84px; padding: 16px 18px 10px; margin-top: -8px; max-height: calc(100dvh - 44px); overflow: auto; }
+  :root #dialogo .escolhas { gap: 6px; margin-top: 8px; }
+  :root #dialogo .escolhas button { font-size: 16px; line-height: 1.2; min-height: 46px; padding: 6px 12px; }
+  :root #dialogo .segue:empty { display: none; }
+  :root #capitulo { padding: 0 24px; }
+  :root #capitulo h1 { font-size: 54px; }
+  :root #capitulo h3 { font-size: 24px; }
+  :root #capitulo p { font-size: 17px; margin-top: 10px; }
+  :root #pausa .folha { width: min(700px, 94vw); grid-template-columns: 1fr 1fr; gap: 6px 26px; }
+  :root #pausa h2, :root #pausa .tq-ajuda, :root #pausa .gp-ajuda { grid-column: 1 / 3; }
+  :root #pausa h2 { font-size: 24px; }
+  :root #pausa label { grid-template-columns: 1fr 150px; font-size: 16px; min-height: 40px; }
+  :root .tq-ajuda { grid-template-columns: 1fr 1fr; font-size: 14px; line-height: 1.2; }
+  /* bolsa e saque */
+  :root .vd-inv { width: min(860px, calc(98vw - var(--sl) - var(--sr))); height: calc(100dvh - 12px); grid-template-columns: 1.1fr 1fr; font-size: 15px; }
+  :root .vd-inv .esq, :root .vd-inv .dir { padding: 8px 14px; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  :root .vd-inv header { margin-bottom: 6px; gap: 8px; }
+  :root .vd-inv h2 { font-size: 24px; }
+  :root .vd-inv h3 { font-size: 19px; }
+  :root .vd-inv .grade { grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 5px; }
+  :root .vd-inv .cel { width: auto; height: 46px; }
+  :root .vd-inv .ic { font-size: 24px; }
+  :root .vd-inv .equi { margin: 5px 0; }
+  :root .vd-inv .det .bts button { padding: 6px 10px; }
+  :root .vd-inv .equi > div { padding: 2px 6px; font-size: 13px; line-height: 1.2; }
+  :root .vd-inv .det { min-height: 0; padding-top: 5px; }
+  :root .vd-inv .det p { margin: 2px 0 6px; }
+  :root .vd-inv .recs { max-height: none; }
+  :root .vd-inv .saq { max-height: none; }
+  :root .vd-inv .banca .cel { width: 54px; }
+  :root .vd-inv footer { font-size: 13px; }
+  :root .vd-olho { width: min(520px, 90vw); }
+  :root .vd-olho canvas { width: auto; max-width: 100%; height: 46vh; margin: 5px auto; }
+  :root .vd-olho h3 { font-size: 20px; }
+  :root .vd-menu { top: 50%; grid-template-columns: 1fr 1fr; }
+  :root .vd-menu h3 { grid-column: 1 / 3; }
+  :root .vd-menu button { min-height: 48px; font-size: 16px; }
+  :root .vd-mortos { width: 230px; padding: 8px 12px; font-size: 15px; line-height: 1.2; }
+  :root .vd-bilhete { font-size: 15px; padding: 8px 14px; }
+  :root .vd-pavio p { font-size: 15px; }
+  :root .vd-pavio canvas { width: 300px; height: 64px; }
+  :root .vd-pavio b { font-size: 24px; }
+  /* distrito */
+  :root #d-lanterna { top: 6px; }
+  :root #d-lanterna svg { width: 44px; height: 58px; }
+  :root #d-lanterna b { font-size: 19px; }
+  :root #d-postos { left: max(16px, var(--sl)) !important; top: 12px !important; width: 214px; padding: 6px 10px; font-size: 14px; line-height: 1.2; }
+  :root #d-postos h3 { font-size: 19px; }
+  :root #d-postos h3 + small { display: none; }
+  :root #d-postos small { font-size: 13px; margin-top: 4px !important; }
+  :root #d-postos ul { gap: 2px; margin-top: 3px; }
+  :root #d-ganho { top: 22%; }
+  :root #d-ganho h2 { font-size: 28px; }
+  :root #c-ar svg { width: 130px; height: 130px; }
+  :root #c-ar p { font-size: 16px; }
+  :root #c-acesas { right: max(28px, var(--sr)); }
+  :root .trnota { top: 14%; }
+  :root .trnota h2 { font-size: 44px; }
+  /* criador */
+  :root .cr-titulo { left: max(20px, var(--sl)); top: 12px; }
+  :root .cr-titulo h1 { font-size: 34px; }
+  :root .cr-titulo p { font-size: 16px; margin-top: 4px; }
+  :root .cr-pe { left: max(20px, var(--sl)); right: max(20px, var(--sr)); bottom: 10px; }
+  :root .cr-pe p { font-size: 16px; }
+  :root .cr-lema b { font-size: 22px; }
+  :root .cr-ficha { top: 14px; bottom: 6px; right: max(14px, var(--sr)); width: min(430px, 50vw); }
+  :root .cr-ficha header { padding: 5px 14px; border-bottom-width: 3px; gap: 10px; }
+  :root .cr-selo { width: 36px; height: 36px; font-size: 23px; }
+  :root .cr-ficha h2 { font-size: 27px; }
+  :root .cr-editor input { font-size: 25px; }
+  :root .cr-sobre { font-size: 13px; }
+  :root .cr-corpo { padding: 6px 14px; }
+  :root .cr-citacao { font-size: 19px; }
+  :root .cr-corpo h3 { font-size: 18px; margin: 8px 0 3px; }
+  :root .cr-ficha footer { padding: 5px 14px 6px; border-top-width: 2px; }
+  :root .cr-ficha footer .botao { padding: 4px 12px 2px; min-height: 46px; font-size: 16px; }
+  :root #ui .cr-acender { padding: 6px 12px; }
+  :root .cr-nomes { padding: 3px 14px 0; flex-wrap: nowrap; overflow-x: auto; }
+  :root .cr-nomes button { font-size: 15px; white-space: nowrap; min-height: 34px; }
+  :root .cr-abas { padding: 3px 14px 0; }
+  :root .cr-abas button { font-size: 14px; padding: 0; min-height: 40px; }
+  :root .cr-pagina { padding: 6px 14px 10px; }
+  :root .cr-pagina .cr-cores { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); }
+  :root .cr-cores button { height: 42px; }
+  :root .cr-volta { left: max(16px, var(--sl)); top: 10px; }
+  :root .cr-ferramentas { left: max(16px, var(--sl)); bottom: 10px; max-width: 46vw; }
+  :root .cr-ferramentas p { font-size: 14px; }
+  :root .cr-sorte { bottom: 8px; padding: 8px 16px 10px; font-size: 16px; line-height: 1.25; }
+  /* trem, capital, entrevista */
+  :root #dossie { grid-template-columns: 1fr 1.1fr; overflow: hidden; }
+  :root #dossie .grade, :root #dossie .ficha { overflow: auto; }
+  :root #dossie .grade { padding: 12px 12px 12px max(16px, var(--sl)); }
+  :root #dossie .topo { display: block; margin-bottom: 8px; }
+  :root #dossie .topo h2 { font-size: 24px; }
+  :root #dossie .lista { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+  :root #dossie .ficha { padding: 12px max(16px, var(--sr)) 12px 18px; gap: 8px; font-size: 16px; line-height: 1.3; }
+  :root #dossie .cab { gap: 12px; }
+  :root #dossie .cab > div:first-child { width: 88px; height: 88px; }
+  :root #dossie .cab h2 { font-size: 27px; }
+  :root #dossie .cab p { font-size: 15px; line-height: 1.25; }
+  :root #dossie .pista, :root #dossie .segredo { font-size: 16px; }
+  :root #dossie .segredo { padding: 8px 12px; }
+  :root #dossie .acoes { position: sticky; bottom: -12px; background: var(--papel); padding: 6px 0; }
+  :root #gravacao p { font-size: 25px; top: 9vh; }
+  :root #gravacao small { font-size: 15px; }
+  :root #atelie { width: min(560px, 58vw); padding: 10px max(14px, var(--sr)) 10px 16px; gap: 6px; }
+  :root #atelie h2 { font-size: 25px; }
+  :root #atelie > p { font-size: 14px; line-height: 1.25; }
+  :root #atelie h3 { font-size: 18px; }
+  :root #atelie .tres { gap: 6px; }
+  :root #atelie .tres button { font-size: 13px; padding: 4px 7px; min-height: 48px; }
+  :root #atelie .tres b { font-size: 15px; }
+  :root #atelie > .botao { position: sticky; bottom: -10px; flex: none; }
+  :root #desfile .grito { font-size: 26px; top: 10vh; }
+  :root #desfile .alvo, :root #desfile .anel { width: 110px; height: 110px; margin: -55px; }
+  :root #desfile .nota { font-size: 28px; top: 62%; }
+  :root #desfile .teclas { font-size: 17px; }
+  :root #ent-publico { top: calc(9vh + 6px); right: max(14px, var(--sr)); font-size: 13px; padding: 5px 8px; gap: 2px; width: 156px; }
+  :root #ent-pergunta { bottom: 8px; width: calc(96vw - var(--sl) - var(--sr)); }
+  :root #ent-pergunta .enunciado { font-size: 21px; padding: 6px 12px 8px; margin-bottom: 5px; }
+  :root #ent-pergunta .opcoes { grid-template-columns: 1fr 1fr; gap: 5px; }
+  :root #ent-pergunta .opcoes button { font-size: 15px; line-height: 1.18; min-height: 50px; padding: 5px 10px 4px 36px; }
+  :root #ent-pergunta .opcoes button b { font-size: 20px; left: 10px; top: 7px; }
+  :root #ent-pergunta .lance { margin-top: 5px; padding: 3px 12px; min-height: 28px; }
+  :root #ent-pergunta .lance span { font-size: 17px; }
+  :root #ent-perf { bottom: 8px; padding: 8px 14px 10px; width: min(560px, 62vw); }
+  :root #ent-perf h2 { font-size: 23px; }
+  :root #ent-perf p { font-size: 15px; line-height: 1.25; margin: 2px 0 6px; }
+  :root #ent-perf canvas { height: 92px; }
+  :root #ent-perf .comeca { margin-bottom: 6px; }
+  :root #ent-perf .respostas { gap: 5px; }
+  :root #ent-perf .replica { font-size: 17px; padding: 4px; }
+  :root #ent-nota { top: 14%; }
+  :root #ent-nota h1 { font-size: 46px; }
+  :root #ent-nota p { font-size: 17px; }
+  :root #ent-resumo h1 { font-size: 30px; }
+  :root #ent-resumo .efeito { font-size: 16px; margin: 8px 0; }
+  :root #ent-resumo .linha { margin: 3px 0; }
+  /* fim */
+  :root #aceno { bottom: 10vh; font-size: 16px; }
+  :root #aceno .grande { font-size: 27px; min-height: 34px; }
+  :root #nome23 b { font-size: 34px; }
+  :root #nome23 span { font-size: 16px; }
+  :root #epilogo { overflow: auto; }
+  :root #epilogo > div:first-child { justify-content: safe center; padding-block: 16px; }
+  :root #epilogo h1 { font-size: 34px; }
+  :root #epilogo h2 { font-size: 20px; margin-top: 12px; }
+  :root #epilogo p { font-size: 15px; }
+  :root #epilogo dl { font-size: 15px; margin-top: 8px; }
+  :root #epilogo dt { font-size: 21px; }
+  :root .mortes ol { max-height: none; }
+}
+@media (min-height: 700px) { .tq-bts, .tq-topo { zoom: 1.2; } body.tq .hud-pop { right: calc(190px + var(--sr)); } }
+@media (max-width: 760px) { body.tq .hud-pop { display: none; } }
+body.tq #ui #nome23 .tecla { color: var(--tinta); display: inline; } body.tq #ui #nome23:has(.barra) { top: 24vh; } body.tq #ui #nome23:has(.barra) b { font-size: 30px; }
+body.tq .cr-abas button[aria-selected=true] { color: var(--tinta); background: var(--ambar); }
+body.tq #ui:has(#c-ar) #legenda { bottom: auto; top: calc(9vh + 10px); max-width: 46vw; }
+/* com as faixas de cinema, a legenda não pode ficar atrás delas em tela baixa */
+@media (max-height: 540px) { :root #ui.faixas #legenda { bottom: calc(9vh + 6px); } :root #ui.faixas #aceno { bottom: calc(9vh + 44px); } }
+body.tq:has(.tq-bts > .d > .tq-b:nth-child(4)) .mj { bottom: calc(100px + var(--sb)); }
+body.tq #ui .cr-pagina .cr-cores { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } body.tq #ui .cr-cores button { height: 44px; } body.tq #ui .cr-abas button, body.tq #ui .cr-nomes button { min-height: 42px; }
