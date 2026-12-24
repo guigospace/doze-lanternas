@@ -10,7 +10,7 @@ body.tq #tq { display: block; }
 .tq-bts { inset: 0; }
 
 /* alavanca: descansa embaixo à esquerda e vai para onde o dedo encosta */
-.tq-alav { left: calc(84px + var(--sl)); top: calc(100% - 84px - var(--sb)); width: 108px; height: 108px; margin: -54px; border-radius: 50%; border: 3px solid #f4e4c455; background: #12172b55; opacity: .75; }
+.tq-alav { left: var(--jx, calc(84px + var(--sl))); top: var(--jy, calc(100% - 84px - var(--sb))); transform: scale(var(--js, 1)); width: 108px; height: 108px; margin: -54px; border-radius: 50%; border: 3px solid #f4e4c455; background: #12172b55; opacity: .75; }
 .tq-alav.on { opacity: 1; border-color: #f4e4c4aa; } .tq-alav.corre { border-color: var(--ambar); }
 .tq-alav i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #f4e4c4cc; box-shadow: 0 3px 0 #0006; } .tq-alav.corre i { background: var(--ambar); }
 
@@ -56,6 +56,54 @@ body.tq-jogo #legenda, body.tq:has(#ui:not(.faixas) .hud-corpo):not(:has(.vd-pav
 body.tq .vd-canal { bottom: calc(116px + var(--sb)); width: 280px; left: 46%; } body.tq .mj { bottom: calc(12px + var(--sb)); width: min(330px, 44vw); left: 46%; } body.tq .mj header small { white-space: normal; text-align: right; }
 body.tq .vd-pavio { top: 8px; } body.tq .vd-mortos { top: 70px; right: calc(110px + var(--sr)); } body.tq .vd-inv { user-select: none; }
 body.tq .vd-inv button { min-height: 44px; } body.tq .vd-inv .det .bts button { min-height: 48px; } body.tq .vd-olho .botao { margin-left: 8px; }
+
+/* arena no celular: uma mensagem por vez no alto, e só fica na tela o que importa agora */
+body.tq-luta #avisos, body.tq:has(#ui .hud-corpo) #avisos { left: 50%; right: auto; top: calc(58px + var(--st)); transform: translateX(-50%); justify-items: center; width: max-content; max-width: 42vw; }
+body.tq-luta #avisos > div { background: #12172bd0; color: var(--papel); font-size: 14px; max-width: 42vw; padding: 2px 10px 3px; border-left-width: 4px; text-align: center; } body.tq-luta #avisos > div:nth-last-child(n + 2) { display: none; }
+body.tq-luta #legenda.legenda, body.tq-jogo.tq-luta #ui #legenda { top: calc(58px + var(--st)); width: max-content; max-width: 50vw !important; font-size: 14px !important; line-height: 1.25; padding: 3px 10px; background: #0b0e1ab0; }
+body.tq-luta .hud-alerta { top: calc(56px + var(--st)); font-size: 16px; padding: 1px 12px 3px; } body.tq-luta .hud-alerta small { font-size: 13px; line-height: 1.15; max-width: 40vw; white-space: normal; }
+body.tq-luta:has(.hud-alerta) #ui #legenda, body.tq-luta:has(.hud-alerta) #avisos, body.tq-luta:has(#legenda) #avisos { visibility: hidden; }
+body.tq-luta .hud-topo canvas { height: 28px; } body.tq-luta .hud-topo .l { font-size: 13px; padding: 0 8px; background: #12172b80; }
+body.tq-luta .hud-corpo { width: 160px; gap: 4px; } body.tq-luta .hud-corpo .vida { height: 12px; } body.tq-luta .hud-corpo .fol { height: 5px; } body.tq-luta .tri .folgado { display: none; } body.tq-luta .hud .tri { min-height: 0; }
+body.tq-luta .hud-est { top: 104px; width: 180px; gap: 3px; } body.tq-luta .hud-est span { font-size: 12px; padding: 0 6px; background: #12172b99; border-left-width: 3px; }
+body.tq-luta #ui #objetivo { top: calc(62px + var(--st)); background: none; border-left-width: 3px; padding: 0 0 0 8px; max-width: 190px; font-size: 13px; text-shadow: 0 1px 3px #000, 0 0 2px #000; } body.tq-luta #ui #objetivo small { font-size: 12px; overflow: hidden; max-height: 60px; animation: tq-some .4s 6s forwards; } body.tq-luta:has(.vd-mortos) #ui #objetivo { visibility: hidden; }
+@keyframes tq-some { to { opacity: 0; max-height: 0; } }
+body.tq-luta .hud-pop, body.tq-luta .hud-mao { transition: opacity .3s; background: none; } body.tq-luta .hud-pop.quieto, body.tq-luta .hud-mao.quieto:not(.gasta) { opacity: 0 !important; } body.tq-luta .hud-mao { bottom: calc(56px + var(--sb)); font-size: 13px; } body.tq-luta .hud-mao:not(.gasta) .barra { display: none; }
+body.tq-luta .hud-atalhos { bottom: calc(8px + var(--sb)); } body.tq-luta .hud-atalhos div { width: 44px; height: 44px; background: #12172b80; } body.tq-luta .hud-atalhos .vazio { display: none; }
+body.tq-luta .vd-mortos { left: calc(16px + var(--sl)); right: auto; top: calc(62px + var(--st)); width: 180px; padding: 5px 10px; font-size: 13px; border-left-width: 4px; background: #12172bb8; } body.tq-luta .vd-mortos h3 { font-size: 15px; margin-bottom: 2px; } body.tq-luta .vd-mortos ul { gap: 0; } body.tq-luta .vd-mortos p { margin: 2px 0 0; } body.tq-luta .vd-mortos li:nth-child(n + 6) { display: none; }
+body.tq-jogo:not(.tq-luta) #avisos > div { background: #12172bd8; color: var(--papel); font-size: 14px; } body.tq-luta .lu-sinal { font-size: 12px; } body.tq-luta .lu-sinal b { font-size: 20px; } body.tq-luta .vd-bilhete { max-width: 260px; font-size: 13px; padding: 6px 12px; } body.tq-luta .vd-bilhete b { font-size: 17px; }
+.tq-bts.luta .tq-b { background: #12172b80; box-shadow: inset 0 0 0 2px #f4e4c42e; border-bottom-width: 3px; text-shadow: 0 1px 3px #000; } .tq-bts.luta [data-c=Mouse0] { background: #d8432b9e; } .tq-bts.luta .tq-b.on { background: var(--ambar); text-shadow: none; } .tq-bts.luta .tq-b.liga { box-shadow: inset 0 0 0 3px var(--ambar); } .tq-bts.luta .tq-b.tq-acao { background: #12172bd0; box-shadow: inset 0 0 0 2px var(--ambar); }
+body.tq-luta .tq-topo .tq-b { height: 42px; min-width: 46px; background: #12172b90; font-size: 13px; } body.tq-luta .tq-alav { opacity: .5; } body.tq-luta .tq-alav.on { opacity: .9; }
+
+/* arranjo escolhido pelo jogador (toqueArranjo.js) */
+body.tq-jogo .tq-b, body.tq-jogo .tq-alav, .tq-ed .tq-b, .tq-ed .tq-alav { filter: opacity(var(--tqo, 1)); }
+body.tq.tq-atl .hud-atalhos { left: var(--ax); top: var(--ay); bottom: auto; transform: translate(-50%, -50%) scale(var(--as)); } body.tq.tq-atl .hud-mao { left: var(--ax); top: calc(var(--ay) - 24px * var(--as)); bottom: auto; transform: translate(-50%, -100%); }
+.tq-ed { position: fixed; inset: 0; z-index: 95; background: #0b0e1a linear-gradient(#f4e4c40d 1px, transparent 1px) 0 0 / 30px 30px; touch-action: none; }
+.tq-ed.leva .tq-ed-painel { opacity: .2; } .tq-ed-painel { position: absolute; left: 45%; top: 50%; transform: translate(-50%, -58%); width: min(300px, 38vw); max-height: 96vh; overflow: auto; padding: 10px 14px !important; display: grid; gap: 6px; font-size: 14px; line-height: 1.25; } .tq-ed-painel h2 { font-size: 21px; } .tq-ed-painel p { margin: 0; }
+.tq-ed-painel label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; } .tq-ed-painel input { width: 100%; height: 30px; accent-color: var(--brasa); touch-action: none; } .tq-ed-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .tq-ed-painel .botao { min-height: 42px !important; padding: 4px 6px !important; font-size: 14px !important; }
+@media (max-width: 800px) { .tq-ed-painel { left: calc(142px + var(--sl)); transform: translateY(-58%); width: calc(100vw - 466px - var(--sl) - var(--sr)); min-width: 196px; padding: 8px 10px !important; gap: 4px; font-size: 13px; } .tq-ed-painel h2 { font-size: 18px; } .tq-ed-painel .botao { font-size: 13px !important; line-height: 1.05; } }
+.tq-ed-pecas { position: absolute; inset: 0; pointer-events: none; } .tq-ed-pecas [data-c] { pointer-events: auto; touch-action: none; cursor: grab; } .tq-ed .tq-topo .tq-b { height: 42px; min-width: 46px; font-size: 13px; } .tq-ed .tq-alav { opacity: .8; }
+.tq-ed-at { position: absolute; left: var(--ax, 46%); top: var(--ay, calc(100% - 30px - var(--sb))); transform: translate(-50%, -50%) scale(var(--as, 1)); display: flex; gap: 5px; } .tq-ed-at div { width: 44px; height: 44px; background: #12172b; box-shadow: inset 0 0 0 2px #f4e4c440; }
+.tq-ed .sel { outline: 3px solid var(--ambar); outline-offset: 2px; } .tq-ed .bate { outline: 3px dashed #ff5a40; outline-offset: 2px; }
+
+/* botões de ação redondos, com ícone */
+.tq-bts .tq-b.r, .tq-bts.luta .tq-b.r, .tq-topo .tq-b.r, body.tq-luta .tq-topo .tq-b.r, .tq-ed .tq-topo .tq-b.r { border-radius: 50%; border: 0; width: 54px; height: 54px; min-width: 0; padding: 0; box-shadow: inset 0 0 0 2px #f4e4c45c, 0 2px 0 #07090f80; } .tq-b.r svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 1px #000a); } .tq-b.r.on svg { filter: none; }
+.tq-bts.luta .r[data-c=Mouse0] { --x: 16px; --y: 16px; width: 84px !important; height: 84px !important; } .tq-bts.luta .r[data-c=Mouse0] svg { width: 42px; height: 42px; }
+.tq-bts.luta .r[data-c=Space] { --x: 119px; --y: 17px; } .tq-bts.luta .r[data-c=KeyQ] { --x: 95px; --y: 90px; } .tq-bts.luta .r[data-c=Mouse2] { --x: 25px; --y: 119px; } .tq-bts.luta .r[data-c=KeyR] { --x: 23px; --y: 187px; } .tq-bts.luta .r[data-c=KeyF] { --x: 88px; --y: 160px; color: #9be3c4; }
+.tq-bts:not(.luta) .tq-b.r { width: 68px !important; height: 68px !important; background: #12172b90; } .tq-topo .tq-b.r, body.tq-luta .tq-topo .tq-b.r, .tq-ed .tq-topo .tq-b.r { width: 48px; height: 48px; }
+.tq-bts .tq-b.tq-acao { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 29px; border: 0; min-height: 52px; padding: 5px 16px; } .tq-bts.luta .tq-b.tq-acao { right: calc(160px + var(--sr)); bottom: calc(100px + var(--sb)); } .tq-acao b { display: flex; align-items: center; gap: 4px; } .tq-acao b svg { width: 24px; height: 24px; }
+.tq-alav i { display: grid; place-content: center; color: #12172b; } .tq-alav i svg { width: 26px; height: 26px; opacity: .55; } .tq-alav.agachado { border-color: var(--ambar); } .tq-alav.agachado i { background: var(--ambar); } .tq-alav.agachado i svg { opacity: 1; }
+.tq-ajuda svg { flex: none; width: 24px; height: 24px; }
+
+/* janela única: abas em cima, conteúdo embaixo */
+.tq-abas { position: fixed; z-index: 90; left: 50%; top: calc(6px + var(--st)); transform: translateX(-50%); width: min(860px, calc(98vw - var(--sl) - var(--sr))); display: flex; gap: 4px; } .tq-abas[hidden] { display: none; }
+.tq-abas button { flex: 1; height: 44px; font: 700 17px var(--texto); border: 0; color: var(--papel); background: #2a3152; } .tq-abas button.on { background: var(--papel); color: var(--tinta); } .tq-abas [data-aba=fechar] { flex: 0 0 52px; background: var(--brasa); }
+body.tq-janela #ui .vd-inv { top: calc(50px + var(--st)); transform: translateX(-50%); width: min(860px, calc(98vw - var(--sl) - var(--sr))); height: calc(100dvh - 56px - var(--st)); max-height: 560px; } body.tq-janela .vd-inv header [data-a=fechar], body.tq-janela #pausa h2, body.tq-janela #pausa [data-a=ok] { display: none; }
+body.tq-janela #ui #pausa { display: block; } body.tq-janela #ui #pausa .folha { position: absolute; left: 50%; top: calc(50px + var(--st)); transform: translateX(-50%); width: min(860px, calc(98vw - var(--sl) - var(--sr))); height: calc(100dvh - 56px - var(--st)); max-height: 560px !important; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; align-content: start; }
+body.tq-janela #pausa .folha:not([data-aba=controles]) .ctl, body.tq-janela #pausa .folha[data-aba=controles] > :not(.ctl) { display: none; } body.tq-janela #pausa .tq-ajuda { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; font-size: 15px; } body.tq-janela #pausa .tq-ajuda div { align-items: center; gap: 10px; } body.tq-janela #pausa [data-a=controles] { grid-column: 1 / 3; }
+
+/* ajuste em grupo */
+.tq-ed-modo { display: grid; grid-template-columns: 1fr 1fr; } .tq-ed-modo button { font: 700 14px var(--texto); border: 0; min-height: 38px; background: #2a201822; color: var(--tinta); } .tq-ed-modo button.on { background: var(--noite); color: var(--papel); } .tq-ed .tq-acao { width: 132px !important; } .tq-ed .r.sel, .tq-ed .r.bate { outline-offset: 1px; }
 
 /* treinos: a ficha sobe, para os polegares ficarem livres embaixo */
 body.tq .tr { bottom: auto; top: calc(6px + var(--st)); width: min(620px, 66vw); padding: 5px 14px 8px; } body.tq .tr h3 { font-size: 21px; } body.tq .tr header b { font-size: 18px; } body.tq .tr p { font-size: 15px; line-height: 1.3; } body.tq .tr.valendo p { display: none; }

@@ -28,10 +28,20 @@ export class UI {
   }
   objetivo(texto, sub = '') { this._obj?.remove(); this._obj = texto ? this.el('div', { id: 'objetivo', html: `<b>${escaparHTML(texto)}</b>${sub ? `<small>${escaparHTML(sub)}</small>` : ''}` }) : null; }
   /** tipo: '' | 'bom' | 'ruim' */
-  aviso(texto, tipo = '', dur = 4) { const e = this.el('div', { class: tipo, pai: this.avisosEl }); e.textContent = texto; while (this.avisosEl.children.length > 5) this.avisosEl.firstChild.remove(); setTimeout(() => e.remove(), dur * 1000); }
+  aviso(texto, tipo = '', dur = 4) {
+    if (this.jogo.entrada.tq && document.body.classList.contains('tq-jogo')) return this.avisoCurto(texto, tipo, dur); const e = this.el('div', { class: tipo, pai: this.avisosEl }); e.textContent = texto; while (this.avisosEl.children.length > 5) this.avisosEl.firstChild.remove(); setTimeout(() => e.remove(), dur * 1000); }
+  /** Andando pelo celular cabe um aviso por vez: os outros esperam a vez, repetidos não entram e, com fila, os sem importância caem fora. */
+  avisoCurto(texto, tipo, dur) {
+    const f = this._fila ||= []; if (this._avisoAtual === texto || f.some((x) => x.texto === texto)) return; f.push({ texto, tipo, dur: Math.min(dur, Math.max(2.4, texto.length * .06)), ate: performance.now() + 7000 });
+    while (f.length > 2) { const i = f.findIndex((x) => x.tipo !== 'ruim'); f.splice(i < 0 ? 0 : i, 1); } if (!this._avisoAtual) this.proximoAviso();
+  }
+  proximoAviso() {
+    const f = this._fila; while (f.length && f[0].ate < performance.now()) f.shift(); const x = f.shift(); this._avisoAtual = x?.texto || null; if (!x) return;
+    this.avisosEl.replaceChildren(); const e = this.el('div', { class: x.tipo, pai: this.avisosEl }); e.textContent = x.texto; setTimeout(() => { e.remove(); this.proximoAviso(); }, (f.length ? 1.7 : x.dur) * 1000);
+  }
   /** Explica um minijogo e espera o jogador apertar Começar. */
   comecar(titulo, texto) { return new Promise((ok) => { const p = this.painel(`<h2>${this.escapar(titulo)}</h2><p style="font-size:20px;line-height:1.45;margin:10px 0 16px;max-width:520px">${this.escapar(texto)}</p><button class="botao brasa">Começar</button>`), b = p.el.querySelector('button'); b.focus({ preventScroll: true }); b.onclick = () => { p.fechar(); ok(); }; }); }
-  legenda(texto, dur = 0) { clearTimeout(this._lt); this._leg?.remove(); this._leg = texto ? this.el('div', { id: 'legenda' }) : null; if (texto) { this._leg.textContent = texto; if (dur) this._lt = setTimeout(() => this.legenda(null), dur * 1000); } }
+  legenda(texto, dur = 0) { if (dur && document.body.classList.contains('tq-luta')) dur = Math.min(dur, Math.max(2.6, texto?.length * .05)); clearTimeout(this._lt); this._leg?.remove(); this._leg = texto ? this.el('div', { id: 'legenda' }) : null; if (texto) { this._leg.textContent = texto; if (dur) this._lt = setTimeout(() => this.legenda(null), dur * 1000); } }
   faixas(sim) { this.raiz.classList.toggle('faixas', sim); }
   /** Cartão de abertura de capítulo; some sozinho (ou com clique/tecla). */
   async capitulo(numero, titulo, texto = '', dur = 4) {
