@@ -1,0 +1,29 @@
+#mg-lista, #mg-fim { position: fixed; inset: 0; z-index: 120; display: none; }
+#mg-lista.on { display: block; overflow: auto; background: var(--noite); }
+.mg-dentro { max-width: 1120px; margin: 0 auto; padding: 32px 20px 60px; }
+#mg-lista header h1 { font-size: 54px; }
+#mg-lista header p, #mg-lista section > p, .mg-nota { margin: 4px 0 0; color: var(--papel2); }
+.mg-op { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; margin: 20px 0 0; }
+.mg-op label { display: flex; align-items: center; gap: 10px; }
+.mg-op input { width: 180px; accent-color: var(--ambar); }
+.mg-op b { min-width: 1.4em; text-align: right; }
+.mg-op select { font: inherit; padding: 6px 8px; background: var(--noite2); color: var(--papel); border: 1px solid #46507a; }
+.mg-op .botao { font-size: 16px; padding: 7px 14px 5px; }
+#mg-lista section { margin-top: 30px; }
+#mg-lista section h2 { font-size: 32px; }
+.mg-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+.mg-grade button { display: flex; flex-direction: column; gap: 3px; text-align: left; font: 400 17px/1.3 var(--texto); padding: 12px 14px; background: var(--noite2); color: var(--papel); border: 0; border-left: 5px solid #46507a; cursor: pointer; }
+.mg-grade button.feito { border-left-color: var(--musgo); }
+.mg-grade button:hover, .mg-grade button:focus-visible { background: #2b3560; outline: 2px solid var(--ambar); }
+.mg-grade b { font-size: 20px; } .mg-grade span { color: var(--papel2); }
+.mg-grade small { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 5px; font-size: 14px; }
+.mg-grade i { font-style: normal; padding: 0 7px; background: #0b0f1f; }
+#mg-barra { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 110; display: none; align-items: center; font-size: 15px; background: #12172be0; white-space: nowrap; }
+#mg-barra.on { display: flex; } #mg-barra span { padding: 0 12px; }
+#mg-barra button { font: 700 15px var(--texto); padding: 7px 12px; border: 0; background: var(--papel); color: var(--tinta); cursor: pointer; }
+#mg-fim.on { display: grid; place-content: center; background: #07090fa8; }
+#mg-fim .folha { width: min(460px, 92vw); } #mg-fim h2 { font-size: 40px; margin: 4px 0; } #mg-fim p { margin: 0 0 16px; min-height: 1.4em; }
+#mg-fim .folha div { display: grid; gap: 9px; }
+/* no toque, o topo é do texto do treino e os cantos de baixo são dos botões */
+body.tq #mg-barra { left: max(8px, env(safe-area-inset-left)); top: 38%; transform: none; }
+body.tq #mg-barra.aberto span { display: none; }

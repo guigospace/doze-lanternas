@@ -3,6 +3,7 @@ import { ITENS, RECEITAS, item } from '../../dados/itens.js';
 import { distrito } from '../../dados/distritos.js';
 import { uniformeArena } from '../../dados/tributos.js';
 import { criarTela } from '../vida/telaInventario.js';
+import { organizar, trocarLugar, trocarComBau, bauNoAtalho } from '../vida/bolsa.js';
 import { objeto } from '../vida/objetos.js';
 import { minijogo, canal, trabalho, d2, hab, fatorVel, nomeItem, conheceVeneno, chaoLivre, sumir, emMinijogo } from '../vida/comum.js';
 const BASE = 12;
@@ -38,7 +39,15 @@ export async function instalar(partida) {
     remover(id, n = 1) { let t = 0; for (let i = inv.espacos.length - 1; i >= 0 && t < n; i--) { const e = inv.espacos[i]; if (e?.id !== id) continue; const k = Math.min(e.n, n - t); e.n -= k; t += k; if (!e.n) tirar(i); } if (t) mudou(); return t; },
     /** Dá ou, se não couber, deixa num saco aos pés. */
     dar(id, n = 1, extra = {}) { const s = inv.adicionar(id, n, extra); if (s) { inv.soltar(chaoLivre(partida, j().pos, .6, 1.4), [{ id, n: s, ...extra }]); jogo.ui.aviso(`${item(id).nome}: não coube, ficou no chão`, 'ruim'); } return s; },
-    trocar(a, b) { const x = inv.espacos[a], y = inv.espacos[b]; if (a === b || !x) return; const d = item(x.id); if (y?.id === x.id && d.pilha > 1) { const k = Math.min(x.n, d.pilha - y.n); y.n += k; x.n -= k; if (!x.n) inv.espacos[a] = null; } else { inv.espacos[a] = y; inv.espacos[b] = x; } mudou(); },
+    trocar(a, b) { const ok = trocarLugar(inv.espacos, a, b); if (ok) mudou(); return ok; },
+    /** Junta pilhas e ordena; atalhos e o que está na mão ficam. Devolve se algo mudou. */
+    organizar() { const ok = organizar(inv.espacos); if (ok) mudou(); return ok; },
+    /** Troca um item do baú pelo que está no espaço i (que vai para o baú). Com atalho, o que sai do atalho fica na bolsa se houver lugar. */
+    trocarComBau(lista, x, i, atalho = false) {
+      const e = inv.espacos[i], junta = e?.id === x?.id && item(x.id).pilha > 1; if (!lista.includes(x) || x.id === 'mochila' || i < 0 || i >= inv.espacos.length) return false;
+      if (e && !junta && inv.equipado(e) && !(atalho && inv.espacos.includes(null))) inv.equipar(e);   // não se deixa no baú o que está na mão
+      const res = (atalho ? bauNoAtalho : trocarComBau)(inv.espacos, lista, x, i, entrada); if (res) eventos.emitir('coletou', { id: x.id, n: res.n }); mudou(); return !!res;
+    },
     dividir(i) { const e = inv.espacos[i], v = inv.espacos.indexOf(null); if (!e || e.n < 2 || v < 0) return; const k = Math.floor(e.n / 2); e.n -= k; inv.espacos[v] = { ...e, n: k }; mudou(); },
     largar(i) { const e = inv.espacos[i]; if (!e) return; tirar(i); inv.soltar(chaoLivre(partida, j().pos, .8, 1.5), [e]); mudou(); },
     /** Pega um item da lista de saque; leva o que couber. */
@@ -117,9 +126,14 @@ export async function instalar(partida) {
       const s = { pos: p, itens, malha }; s.ponto = partida.interacoes.add({ pos: p, raio: 1.7, texto: () => `Pegar: ${s.itens.slice(0, 3).map((x) => nomeItem(partida, x.id) + (x.n > 1 ? ` ×${x.n}` : '')).join(', ')}${s.itens.length > 3 ? '…' : ''}`, acao: () => s.itens.length > 1 ? vasculhar(s.itens, 'Saco no chão', () => { if (!s.itens.length) fimSaco(s); }, 0) : pegarSaco(s) }); sacos.push(s); if (sacos.length > 40) fimSaco(sacos[0]); return s;
     },
     sacos, sortear(q) { const t = SAQUE[Math.max(1, Math.min(3, q))], tot = t.reduce((s, x) => s + x[3], 0); let k = r() * tot; const x = t.find((y) => (k -= y[3]) <= 0) || t[0]; return { id: x[0], n: r.int(x[1], x[2]), q: .35 + q * .15 + r() * .15 }; },
+    /** O que há na caixa agora (a lista de verdade: quem mexe nela mexe na caixa). */
+    olhar: (caixa) => conteudo(caixa),
+    /** Entrega uma peça a outra pessoa: primeiro a que está guardada, senão a da mão. */
+    entregar(id) { let i = inv.espacos.findIndex((e) => e?.id === id && !inv.equipado(e)); if (i < 0) i = inv.espacos.findIndex((e) => e?.id === id); const e = inv.espacos[i]; if (!e) return 0; if (inv.equipado(e)) inv.equipar(e); if (--e.n <= 0) tirar(i); mudou(); return 1; },
     /** Um rival pega da caixa: devolve [{id,n}] e reduz o que sobra. */
     saqueRival(caixa, n = 1) { const c = conteudo(caixa); return c.splice(0, n); },
   };
+  const entrada = (x, n) => { const e = { id: x.id, n }, d = item(x.id); if (x.q !== undefined) e.q = x.q; if (d.durabilidade && d.durabilidade < 1e6) e.dur = x.dur ?? inv.durMax(e); return e; };
   const conteudos = new Map();
   /** Do comum ao raro: quem demora chega ao fundo. */
   function conteudo(cx) { if (!conteudos.has(cx)) { const q = cx.qualidade || 1, l = []; for (let i = 0; i < 2 + q; i++) { let s, k = 0; do s = inv.sortear(i < 2 ? Math.max(1, q - 1) : q); while (l.some((x) => x.id === s.id) && ++k < 8); l.push(s); } conteudos.set(cx, l); } return conteudos.get(cx); }
@@ -141,9 +155,9 @@ export async function instalar(partida) {
   eventos.em('morte', ({ quem }) => {
     if (quem.ehCriatura || quem.ehJogador) return; const t = [];
     const extra = quem.itens || quem.inventario?.espacos || []; for (const x of extra) if (x) t.push(typeof x === 'string' ? { id: x, n: 1 } : { id: x.id, n: x.n || 1 });
-    while (t.length < 2) t.push(inv.sortear(r.chance(.5) ? 1 : 2)); if (quem.arma && quem.arma !== 'punhos' && ITENS[quem.arma] && !t.some((x) => x.id === quem.arma)) t.push({ id: quem.arma, n: 1, q: .4 + r() * .3 });
+    while (t.length < 2) t.push(inv.sortear(r.chance(.5) ? 1 : 2)); const dele = quem.arma; if (dele && dele !== 'punhos' && ITENS[dele] && !t.some((x) => x.id === dele)) t.push({ id: dele, n: 1, q: .4 + r() * .3 });
     if (t.length < 4 && r.chance(.6)) t.push(inv.sortear(2));
-    const pt = partida.interacoes.add({ pos: quem.pos, raio: 1.9, quando: () => !partida.ocupado && t.length > 0, texto: () => `Revistar ${quem.nome}`, acao: () => vasculhar(t, `Pertences de ${quem.nome}`) }); pontos.push(pt);
+    const pt = partida.interacoes.add({ pos: quem.pos, raio: 1.9, quando: () => !partida.ocupado && t.length > 0, texto: () => `Revistar ${quem.nome}`, acao: () => { quem.saqueado = true; if (quem.levaram) { for (const id of [quem.levaram].flat()) { const i = t.findIndex((x) => x.id === id); if (i >= 0) t.splice(i, 1); } quem.levaram = null; } return vasculhar(t, `Pertences de ${quem.nome}`); } }); pontos.push(pt);
   });
   // desgaste: quem acerta ou apara gasta a peça (o combate pode chamar gastar() ele mesmo: basta marcar partida.desgasteNoCombate)
   eventos.em('dano', ({ alvo, origem }) => { if (partida.desgasteNoCombate || alvo.ehJogador || origem?.quem !== j() || origem.continuo) return; if (['golpe', 'flecha'].includes(origem.tipo)) inv.gastar(FERRO.has(inv.arma) ? 1 : 1.4); });
@@ -151,7 +165,12 @@ export async function instalar(partida) {
   inv.atualizar = () => {
     if (!j() || partida.fase !== 'jogo') return; const e = jogo.entrada;
     if (!j().vivo || partida.terminada) return tela.fechar();
-    tela.vigiar(); if (tela.aberta) { if (e.pressionou('KeyR', true)) { e.consumir('KeyR'); tela.pegarIguais(); } if (e.pressionou('Tab', true) || e.pressionou('Escape', true)) { e.consumir('Tab'); tela.fechar(); } return; }
+    tela.vigiar();
+    if (tela.aberta) {
+      if (e.pressionou('KeyR', true)) { e.consumir('KeyR'); tela.pegarIguais(); } if (e.pressionou('KeyG', true)) tela.organizar();
+      for (let i = 0; i < 6; i++) if (e.pressionou('Digit' + (i + 1), true)) tela.atalho(i);
+      if (e.pressionou('Tab', true)) { e.consumir('Tab'); tela.fechar(); } else if (e.pressionou('Escape', true)) tela.voltar(); return;
+    }
     if (partida.ocupado || emMinijogo()) return;
     if (e.pressionou('Tab')) { e.consumir('Tab'); return tela.abrir(); }
     for (let i = 0; i < 6; i++) if (e.pressionou('Digit' + (i + 1)) && inv.espacos[i]) inv.usar(i);

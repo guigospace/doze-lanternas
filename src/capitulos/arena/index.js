@@ -1,5 +1,6 @@
-// Capítulo 04 — monta o mundo procedural e liga os módulos de src/arena/modulos/*.js, cada um com instalar(partida).
+// Capítulo 05 — monta o mundo procedural e liga os módulos de src/arena/modulos/*.js, cada um com instalar(partida).
 import { esquecerClipes } from '../../core/rosto.js';
+import { aliancasDe } from '../../dados/aliancas.js';
 import { Partida } from '../../arena/partida.js';
 import { Interacoes } from '../../core/jogador.js';
 const mods = import.meta.glob('../../arena/modulos/*.js'), mundos = import.meta.glob('../../arena/mundo/index.js');
@@ -9,6 +10,7 @@ export default async function (jogo, parametros = {}) {
   const fabrica = Object.values(mundos)[0]; if (!fabrica) throw new Error('mundo da arena ausente');
   const mundo = await (await fabrica()).criarMundoArena(jogo, { semente: jogo.estado.semente, bioma: parametros.bioma });
   const partida = new Partida(jogo, mundo); partida.interacoes = new Interacoes(jogo); partida.parametros = parametros;
+  const est = jogo.estado; est.aliancasEntrada = structuredClone(aliancasDe(est));   // "tentar de novo" recomeça com as alianças daqui
   const vivos = [];
   for (const n of ORDEM) {
     const f = mods[`../../arena/modulos/${n}.js`]; if (!f) { console.info('módulo ausente:', n); continue; }

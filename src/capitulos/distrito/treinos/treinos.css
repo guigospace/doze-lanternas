@@ -1,6 +1,7 @@
 .tr { left: 50%; bottom: 3.5%; transform: translateX(-50%); width: min(900px, 94vw); z-index: 14; background: #12172be8; color: var(--papel); padding: 8px 18px 11px; border-bottom: 4px solid var(--ambar); }
-.tr header { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; } .tr h3 { font-size: 27px; color: var(--ambar); } .tr header b { font-size: 21px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr header { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; } .tr h3 { font-size: 27px; color: var(--ambar); } .tr header .plc { margin-left: auto; font-size: 21px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tr p { margin: 1px 0 6px; font-size: 17px; line-height: 1.45; white-space: pre-line; } .tr .sai { font-size: 14px; color: var(--cinza); }
+.tr p.intro { margin-bottom: 2px; color: var(--ambar); } .tr.valendo p.intro { display: none; }
 .tr .barra { height: 6px; } .tr .barra.fim > i { background: var(--brasa); }
 .tr .med { position: relative; height: 22px; background: #0009; margin: 4px 0 7px; } .tr .med > * { position: absolute; top: 0; bottom: 0; } .tr .med .z { background: var(--musgo); } .tr .med .a { width: 5px; margin-left: -2px; background: var(--papel); top: -3px; bottom: -3px; } .tr .med .n { background: var(--ambar); left: 0; } .tr .med label { left: 8px; font-size: 14px; line-height: 22px; text-shadow: 0 1px 2px #000; }
 .tr .linha { display: flex; gap: 8px; justify-content: center; margin: 2px 0 6px; flex-wrap: wrap; } .tr .linha > span { background: #0007; padding: 2px 10px; } .tr .linha .boa { background: var(--musgo); } .tr .linha .ma { background: var(--brasa); }
@@ -8,3 +9,11 @@
 .trpop.conta { font-size: 120px; top: 26%; } .trnota { left: 50%; top: 24%; transform: translateX(-50%); z-index: 17; text-align: center; min-width: 300px; } .trnota h2 { font-size: 62px; } .trnota p { margin: 6px 0 0; }
 .trmira { left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border: 3px solid var(--papel); border-radius: 50%; z-index: 13; box-shadow: 0 0 0 1px #12172b, inset 0 0 0 1px #12172b; } .trmira::after { content: ''; position: absolute; inset: 10px; background: var(--brasa); }
 .trcomeca { left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 17; background: var(--brasa); color: #fff; font: 700 30px var(--titulo); padding: 14px 30px; border-bottom: 5px solid #8f2415; }
+
+@media (max-height: 540px) { #ui:has(.tr) #avisos { visibility: hidden; } }
+
+.melhora { font: 400 16px var(--texto); background: #ffffff1c; padding: 2px 10px; white-space: nowrap; } .melhora b { font-weight: 700; } .trnota .melhora { display: inline-block; margin-top: 8px; background: #2a201818; }
+/* mergulho: a vista fecha e pulsa conforme o ar acaba */
+.tr-agua { position: absolute; inset: 0; pointer-events: none; z-index: 5; opacity: var(--fecha, 0); background: radial-gradient(ellipse at var(--mx, 50%) var(--my, 46%), transparent calc(62% - var(--fecha, 0) * 38%), #020a10 calc(100% - var(--fecha, 0) * 30%)); }
+.tr-bolhas { display: flex; gap: 6px; justify-content: center; margin: 2px 0 6px; } .tr-bolhas i { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 34% 32%, #fff 0 14%, #bfe8ec 15% 60%, #6fb3c4 100%); transition: transform .25s, opacity .25s; } .tr-bolhas i.foi { transform: scale(.25); opacity: .25; }
+.tr.valendo.limpo > p { display: none; }   /* no mergulho as regras somem para sobrar vista */

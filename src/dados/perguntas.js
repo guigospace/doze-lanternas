@@ -1,14 +1,14 @@
 // perguntas.js — as 100 perguntas de Benvinda Arremate, leiloeira da Casa dos Lances, para o tributo.
 // Marcadores: {nome} {distrito} {oficio} {parceiro} {mentor} {rival} (ver preencher()).
 // O tom decide a performance pedida no palco e nunca é mostrado ao jogador:
-//   calor → ritmo com a plateia · firmeza → sustentar o olhar · leitura → achar a palavra-armadilha · ousadia → a opção arriscada.
+//   calor → ritmo com a plateia · firmeza → encarar a câmera sem piscar · leitura → achar a palavra-armadilha · ousadia → a opção arriscada.
 import { sorteador } from '../core/util.js';
 import { distrito } from './distritos.js';
 
 export const ASPECTOS = {
-  carisma: { nome: 'Carisma', cor: '#f0a63a', titulo: 'Meridara torce por você', efeito: 'Os patrocinadores mandam presentes com mais frequência, e os presentes são melhores.' },
-  intimidacao: { nome: 'Intimidação', cor: '#d8432b', titulo: 'Meridara tem medo de você', efeito: 'Os rivais demoram mais para atacar e recuam mais cedo quando você avança.' },
-  astucia: { nome: 'Astúcia', cor: '#3d8f7c', titulo: 'Meridara respeita a sua esperteza', efeito: 'Você percebe antes os perigos que os Arquitetos criam na arena, vê a área marcada e sofre menos dano deles.' },
+  carisma: { nome: 'Carisma', cor: '#f0a63a', titulo: 'Meridara torce por você', efeito: 'O público já começa gostando mais de você, e os outros tributos aceitam alianças com mais facilidade.' },
+  intimidacao: { nome: 'Intimidação', cor: '#d8432b', titulo: 'Meridara tem medo de você', efeito: 'Os rivais demoram mais para atacar e recuam mais cedo quando você avança, mas é mais difícil fazer alianças.' },
+  astucia: { nome: 'Astúcia', cor: '#3d8f7c', titulo: 'Meridara respeita a sua esperteza', efeito: 'Você percebe antes os perigos que os Arquitetos criam na arena, vê a área marcada e sofre menos dano deles. Também ajuda um pouco nas alianças.' },
 };
 export const IDS_ASPECTOS = Object.keys(ASPECTOS);
 
@@ -84,8 +84,8 @@ const TEMAS = {
       L('Ia consertar o que está errado. Seu microfone, por exemplo, tá com mau contato.', 'Está? Alô, alô... Olha, melhorou! Que olho você tem!', 3, 0, 23)],
   ],
   rivais: [
-    ['{rival} tirou uma das notas mais altas com os avaliadores. Isso preocupa você?',
-      L('Um pouco, mas eu vi {rival} mancar no treino. Isso ninguém comentou.', 'Mancar? E você acaba de contar para todo mundo!', 0, 5, 25),
+    ['Amanhã é a exibição, e muita gente aposta que {rival} vai tirar a nota mais alta. Isso preocupa você?',
+      L('Um pouco, mas eu vi {rival} mancar no corredor. Isso ninguém comentou.', 'Mancar? E você acaba de contar para todo mundo!', 0, 5, 25),
       F('Não. Olhei pra {rival} e {rival} desviou o olhar primeiro.', '{rival} deve estar vendo isto agora. Que climão!', -3, 22, 0),
       C('Preocupa, claro! Mas no almoço {rival} dividiu a sobremesa comigo. Foi legal.', 'Dividiram a sobremesa! Será que vem uma amizade aí?', 21, -6, 3),
       O('Não. Se {rival} ficar no meu caminho, eu tiro. Pode avisar.', 'Avisado, em rede nacional! {rival}, durma bem hoje.', -9, 29, -6)],
@@ -319,11 +319,11 @@ const TEMAS = {
       C('Uma sombrinha pra descansar, pode ser? Eu não atrapalho ninguém.', 'Que pedido mais educado! Tomara que atendam.', 20, -5, 0),
       F('Que não se metam. Eu resolvo com os outros do meu jeito.', 'Dispensou os Arquitetos! Isso eu nunca tinha visto.', 0, 22, 3),
       O('Que desçam lá e passem uma noite com a gente. Uma só.', 'A linha dos Arquitetos ficou muda. Muda mesmo!', 17, 28, -14)],
-    ['Tem alguma coisa que você sabe fazer e escondeu dos avaliadores?',
-      F('Tem. Não mostrei minha força toda. Achei melhor deixar pra arena.', 'Tem mais? Aquilo que mostraram não era tudo?', -2, 22, 2),
+    ['Amanhã você se apresenta para os Arquitetos. Tem alguma coisa que você não vai mostrar?',
+      F('Tem. Não vou mostrar minha força toda. Prefiro deixar pra arena.', 'Então o que a gente vir amanhã não vai ser tudo?', -2, 22, 2),
       C('Sei fazer todo mundo dormir com as minhas histórias. Será que conta?', 'Conta! Se os rivais dormirem, você ganha.', 22, -4, 2),
-      L('Tem. Errei umas coisas de propósito pra ninguém ficar de olho em mim.', 'Errou de propósito? A nota já saiu, não dá mais para mudar!', 0, 2, 24),
-      O('Leio lábios. O avaliador de barba falou coisas horríveis do chefe dele.', 'Ao vivo? Coitado do homem! O que foi que ele disse?', -9, 6, 28)],
+      L('Tem. Vou errar umas coisas de propósito pra ninguém ficar de olho em mim.', 'De propósito? Mas agora os Arquitetos já sabem!', 0, 2, 24),
+      O('Leio lábios. Hoje um Arquiteto de barba falou coisas horríveis do chefe dele.', 'Ao vivo? Coitado do homem! O que foi que ele disse?', -9, 6, 28)],
   ],
   familia: [
     ['Quem da sua família se sairia melhor do que você na arena?',

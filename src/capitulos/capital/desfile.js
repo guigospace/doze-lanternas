@@ -2,7 +2,7 @@
 import { sorteador, limitar, suave } from '../../core/util.js';
 import { LUGAR } from './cidade.js';
 export const POSES = { KeyA: ['carisma', 'PoseAberta', 'Braços abertos', 'A'], KeyS: ['intimidacao', 'PoseDura', 'Encarar', 'S'], KeyD: ['astucia', 'PoseMeia', 'Meia-volta', 'D'] };
-const GRITO = { carisma: ['Abre os braços!', 'Mostra o traje inteiro!', 'Braços abertos, por favor!'], intimidacao: ['Faz cara feia!', 'Encara a câmera!', 'Agora uma cara de dar medo!'], astucia: ['Dá uma viradinha!', 'Mostra as costas!', 'Vira de lado!'] };
+const GRITO = { carisma: ['Abre os braços!', 'Mostra o traje inteiro!', 'Braços abertos, por favor!', 'Abre bem esses braços!', 'Deixa a gente ver a roupa toda!', 'Os dois braços, vai!'], intimidacao: ['Faz cara feia!', 'Encara a câmera!', 'Agora uma cara de dar medo!', 'Olha bem sério pra cá!', 'Sem sorriso nessa!', 'Encara como se fosse a arena!'], astucia: ['Dá uma viradinha!', 'Mostra as costas!', 'Vira de lado!', 'Agora de costas!', 'Dá uma voltinha!', 'Quero ver o traje por trás!'] };
 export async function desfilar({ jogo, jogador, corte, plateia, luzFlash }) {
   const P = LUGAR.passarela, a = jogador.ator, r = sorteador('desfile' + jogo.tempo), soma = { carisma: 0, intimidacao: 0, astucia: 0 }, n = 6;
   corte.comecar(); corte.el?.remove(); a.pos.set(0, P.y, P.z0 + .4); a.rot = 0;

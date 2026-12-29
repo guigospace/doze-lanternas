@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Voxels, mesh, darken, mix } from 'guigo-voxel-engine';
 import { randomNpc, registerPart } from 'guigo-voxel-character-creator';
+import { CABELOS_CAPITAL, MODA } from '../../dados/guardaroupa.js';
 import { sorteador, limitar } from '../../core/util.js';
 import { lanterna } from '../titulo/index.js';
 
@@ -109,13 +110,13 @@ const VIVAS = ['E9517A', '2FB7A8', 'F0A63A', '7B4FD0', 'F4E4C4', 'D8432B', '3E7B
 /** Cidadão extravagante, sempre igual para a mesma semente. */
 export function cidadao(semente) {
   moda(); const r = sorteador('cid' + semente), [a, b, c] = r.embaralhar(VIVAS), n = randomNpc('human', 'cid' + semente, { role: 'merchant' });
-  return { ...n, hairColor: r.de(VIVAS), headwear: r.chance(.8) ? r.de(Object.keys(CHAPEUS)) : 'none', headwearColor1: a, headwearColor2: b, top: r.de(['noble', 'robe', 'gothic', 'corset', 'mantle']), topColor1: b, topColor2: c,
-    bottom: r.de(['pants', 'ruffledSkirt', 'longSkirt']), bottomColor1: c, bottomColor2: a, shoes: r.de(['heels', 'tallBoots']), shoeColor: a, gloves: 'leather', gloveColor: c, accessories: r.chance(.5) ? ['cape'] : [],
+  return { ...n, hairColor: r.de(VIVAS), headwear: r.chance(.85) ? r.de(r.chance(.6) ? Object.keys(CHAPEUS) : MODA.chapeu) : 'none', headwearColor1: a, headwearColor2: b, hair: r.de(CABELOS_CAPITAL), top: r.de(MODA.cima), topColor1: b, topColor2: c,
+    bottom: r.de(MODA.baixo), bottomColor1: c, bottomColor2: a, shoes: r.de(MODA.pe), shoeColor: a, gloves: 'leather', gloveColor: c, accessories: r.chance(.4) ? [r.de(MODA.capa)] : [], accessoryColor: a,
     facePaint: 'none', glasses: r.de(['none', 'none', 'round', 'monocle', 'halfMoon']), glassesColor: a, earrings: r.de(['none', 'drop', 'many']), earringsColor: 'FFD36A', rightWeapon: null, leftWeapon: null };
 }
-/** Nível de detalhe mais econômico que o do Ator: completo só bem perto. */
-export function detalhe(ator, camera, perto = 6) {
-  const l = ator.p.lod; if (!l) return; const d = camera.position.distanceTo(ator.pos), n = d < (l.level === 0 ? perto * 1.15 : perto) ? 0 : d < 24 ? 1 : 2; if (n !== l.level) l.setLevel(n);
+/** Nível de detalhe da capital: completo até `perto` metros, bloco único só depois de `longe`, com 12% de folga para não ficar trocando. */
+export function detalhe(ator, camera, perto = 20, longe = 55) {
+  const l = ator.p.lod; if (!l) return; const d = camera.position.distanceTo(ator.pos), n = d < perto * (l.level === 0 ? 1.12 : 1) ? 0 : d < longe * (l.level < 2 ? 1.12 : 1) ? 1 : 2; if (n !== l.level) l.setLevel(n);
 }
 export function semSombra(ator) { ator.grupo.traverse((o) => { if (o.isMesh) o.castShadow = false; }); return ator; }
 

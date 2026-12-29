@@ -49,8 +49,8 @@ export const MARCOS3D = {
     // veios de âmbar aceso nas paredes de dentro
     for (const [x, y, z] of [[-15, 6, -12], [-15, 9, 2], [14, 7, -6], [14, 4, 8], [-5, 8, -21], [6, 5, -21]]) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (Math.abs(a) + Math.abs(b) > 1) continue; Math.abs(x) > 10 ? v.set(x, y + b, z + a, b ? 'E8932E' : 'FFD27A', true) : v.set(x + a, y + b, z + 1, b ? 'E8932E' : 'FFD27A', true); } return v;
   },
-  circulo() {
-    const v = new Voxels(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28318, cx = Math.cos(a) * 32, cz = Math.sin(a) * 32, h = k === 4 ? 8 : 15 + hash(k) * 5, cs = Math.cos(a), sn = Math.sin(a); for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) { const p = x * cs + z * sn, q = -x * sn + z * cs; if (Math.abs(p) > 1.9 || Math.abs(q) > 3.6) continue; for (let y = -3; y < h - Math.abs(q) * .5 + noise(x, 0, z, 2, k); y++) v.set(Math.round(cx + x), y, Math.round(cz + z), y > 3 && y < 12 && Math.abs(q) < .8 && p < -1 && y % 3 ? '3F4B52' : noise(x, y, z, 3, k) > .62 ? '7C9468' : y & 4 ? 'B9B8AE' : 'A6A59C'); } }
+  circulo({ musgo = '7C9468' } = {}) {
+    const v = new Voxels(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28318, cx = Math.cos(a) * 32, cz = Math.sin(a) * 32, h = k === 4 ? 8 : 15 + hash(k) * 5, cs = Math.cos(a), sn = Math.sin(a); for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) { const p = x * cs + z * sn, q = -x * sn + z * cs; if (Math.abs(p) > 1.9 || Math.abs(q) > 3.6) continue; for (let y = -3; y < h - Math.abs(q) * .5 + noise(x, 0, z, 2, k); y++) v.set(Math.round(cx + x), y, Math.round(cz + z), y > 3 && y < 12 && Math.abs(q) < .8 && p < -1 && y % 3 ? '3F4B52' : noise(x, y, z, 3, k) > .62 ? musgo : y & 4 ? 'B9B8AE' : 'A6A59C'); } }
     v.cylinder(0, 0, -2, 2, 8, (x, y, z) => (Math.floor(Math.hypot(x, z) / 2) & 1 ? '8E8D86' : 'A6A59C')); v.box(-3, 2, -2, 3, 3, 2, 'B9B8AE'); return v;
   },
   moinho() {
@@ -68,10 +68,12 @@ export const MARCOS3D = {
   },
 };
 const cinza = ['6B6E68', '7D8078', '8F9189', '5F7F48'];
+/** O que cobre as pedras em cada bioma (sem isto, musgo). */
+export const COBRE = { gelo: 'E4EDF3', deserto: 'CDB890' };
 export const CORES_GRUTA = { floresta: cinza, gelo: ['6FA6C4', '8CC0DA', 'A9D6E8', 'EEF4F8'], deserto: ['86402A', '9E4B2E', 'B65F38', 'CC8355'], ilhas: ['4E4D56', '5E5D66', '706F78', '4B9843'] };
 export function predio(k) {
   const v = new Voxels(), c = [tijolo('A06A52', '8C5A45', 'B47C62'), tijolo('8E8C88', '7C7A77', 'A09E98'), tijolo('B3A488', '9F9178', 'C4B69A')][k], reb = '6E6A64';
-  v.box(-23, -4, -23, 23, 0, 23, (x, y, z) => (y < -1 ? '605D57' : hash(x >> 2, 0, z >> 2, k) > .82 ? null : (x >> 2) + (z >> 2) & 1 ? '8C8880' : '7D7972')); 
+  v.box(-23, -8, -23, 23, 0, 23, (x, y, z) => (y < -1 ? '605D57' : hash(x >> 2, 0, z >> 2, k) > .82 ? null : (x >> 2) + (z >> 2) & 1 ? '8C8880' : '7D7972')); 
   for (const [x, z, w, d, h] of PREDIOS[k]) { const x0 = u(x - w / 2), x1 = u(x + w / 2), z0 = u(z - d / 2), z1 = u(z + d / 2), H = u(h), deitado = w > d; for (let a = x0; a < x1; a++) for (let b = z0; b < z1; b++) { const t = deitado ? a : b, top = H - noise(t, 0, 0, 5, k + z0) * H * .45 - (hash(t >> 1, k) > .7 ? 2 : 0); for (let y = 0; y < top; y++) { const jan = y % 13 > 4 && y % 13 < 10 && ((t % 11) + 11) % 11 > 3 && ((t % 11) + 11) % 11 < 8; if (jan && h > 2.8) continue; v.set(a, y, b, y % 13 === 12 ? reb : c); } } }
   return v;
 }

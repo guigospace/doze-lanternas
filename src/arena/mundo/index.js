@@ -56,9 +56,9 @@ export class MundoArena extends Mundo {
       if (M.abrigo) { const [x, z] = g(M.abrigo[0], M.abrigo[1]); this.abrigos.push({ x, z, raio: M.abrigo[2] }); this.esconderijos.push({ x, z, raio: M.abrigo[2], tipo: m.tipo, cobertura: .85 }); }
     }
     for (const p of d.predios) { const c = Math.cos(p.rot), s = Math.sin(p.rot); for (const [x, z, w, f, h] of PREDIOS[p.v]) this.caixa(p.x + x * c + z * s, p.z - x * s + z * c, w, f, { base: p.y - 2, topo: p.y + h, rot: p.rot }); this.esconderijos.push({ x: p.x, z: p.z, raio: 3.4, tipo: 'predio', cobertura: .55 }); }
-    for (const p of d.plantas) if (p.r) p.col = this.circulo(p.x, p.z, p.r * p.esc, { base: p.y - 1, topo: p.y + p.h * p.esc });
+    for (const p of d.plantas) if (p.r) { p.col = this.circulo(p.x, p.z, p.r * p.esc, { base: p.y - 1, topo: p.y + p.h * p.esc }); p.col.liso = p.r < .55 || !!PLANTAS[p.modelo].arv; }   // liso: não dá para escalar
     for (const p of d.pedestais) this.circulo(p.x, p.z, .85, { base: p.y - 1, topo: p.y + .4 });
-    for (const q of colisoresDoFarol()) { const e = { base: d.coroa.y + q.base, topo: d.coroa.y + q.topo, rot: q.rot }, c = q.r !== undefined ? this.circulo(q.x, q.z, q.r, e) : this.caixa(q.x, q.z, q.w, q.d, e); if (q.vazaCamera) c.vazaCamera = true; }
+    for (const q of colisoresDoFarol()) { const e = { base: d.coroa.y + q.base, topo: d.coroa.y + q.topo, rot: q.rot }, c = q.r !== undefined ? this.circulo(q.x, q.z, q.r, e) : this.caixa(q.x, q.z, q.w, q.d, e); c.liso = true; if (q.vazaCamera) c.vazaCamera = true; }
     d.coroa.monolitos = Array.from({ length: 7 }, (_, k) => { const a = k / 7 * Math.PI * 2 + .35, h = [7.4, 5.2, 6.4, 8.6, 4.6, 7, 5.8][k]; this.circulo(Math.cos(a) * 10.4, Math.sin(a) * 10.4, .95, { base: d.coroa.y - 1, topo: d.coroa.y + h }); return { x: Math.cos(a) * 10.4, z: Math.sin(a) * 10.4, h, rot: -a }; });
     this._copas = new Uint8Array(N * N);
     for (const p of d.plantas) if (p.copa) { const R = p.copa * p.esc; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (Math.hypot(a, b) <= R) { const k = celula(p.x + a, p.z + b); if (k >= 0) this._copas[k] = 1; } }

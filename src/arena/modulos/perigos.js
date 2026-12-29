@@ -38,7 +38,8 @@ export async function instalar(partida) {
   }
   let ard = 0; function andarMuralha(dt) {
     const w = muralha; w.t += dt; const k = limitar((w.t - 8) / w.dur, 0, 1); w.raio = w.R0 + (w.fim - w.R0) * k; w.m.scale.set(w.raio, 1, w.raio); w.m.material.uniforms.t.value += dt; ard -= dt;
-    for (const a of partida.atores) { if (!a.vivo) continue; const x = a.pos.x - w.pos.x, z = a.pos.z - w.pos.z, d = Math.hypot(x, z); if (d > w.raio - .3) { if (a.ehJogador || a.ehCriatura || a.vida > 25) ferir(a, (a.ehJogador ? 9 : 5) * dt, { continuo: true, texto: 'na muralha de luz' }); /* rivais chegam ao duelo feridos, não mortos */ a.ator.vel.x -= x / d * 26 * dt; a.ator.vel.z -= z / d * 26 * dt; if (a.ehJogador && ard <= 0) { ard = .7; jogo.audio.tocar('dor'); a.controle?.cam?.tremer(.12); } } }
+    for (const a of partida.atores) { if (!a.vivo) continue; const x = a.pos.x - w.pos.x, z = a.pos.z - w.pos.z, d = Math.hypot(x, z); if (d > w.raio - .3) { ferir(a, 9 * dt, { continuo: true, texto: 'na muralha de luz' });   /* vale para todos: quem fica do lado de fora morre */
+      a.ator.vel.x -= x / d * 26 * dt; a.ator.vel.z -= z / d * 26 * dt; if (a.ehJogador && ard <= 0) { ard = .7; jogo.audio.tocar('dor'); a.controle?.cam?.tremer(.12); } } }
   }
   // ---- armadilhas ----
   function armar(tipo, pos, dono = null, q = .6) { const m = objeto(tipo), p = { x: pos.x, y: mundo.chaoEm(pos.x, pos.z, (pos.y ?? mundo.alturaEm(pos.x, pos.z)) + .2), z: pos.z }; m.position.set(p.x, p.y + .02, p.z); m.rotation.y = r() * 6; cena.add(m); const t = { tipo, pos: p, dono, q, malha: m, vista: dono === j(), espera: 1.2 }; armadilhas.push(t); m.visible = t.vista;
@@ -59,8 +60,8 @@ export async function instalar(partida) {
   const co = mundo.coroa || { x: 0, z: 0, raio: 12 }; for (let i = 0; i < 20; i++) { const p = mundo.pontoLivre?.(r, { min: (co.raio || 12) + 14, max: (mundo.raio || 60) * .9 }); if (p) armar(r.chance(.55) ? 'laco' : 'estrepe', p, null, .4 + r() * .3); }
   let tv = 0; function verArmadilhas(dt) {
     if ((tv -= dt) > 0) return; tv = .1; const p = j(), ver = 2.6 + hab(partida, 'armadilhas') * 8 + (p.controle?.agachado ? 1.6 : 0);
-    for (const t of [...armadilhas]) { t.espera -= .1; const dj = d2(t.pos, p.pos); if (!t.vista && dj < ver) { t.vista = true; t.malha.visible = true; if (hab(partida, 'armadilhas') > .2) { jogo.audio.tocar('tique'); jogo.ui.aviso(`Cuidado, armadilha no chão: ${item(t.tipo).nome.toLowerCase()}`, 'ruim', 2); } } if (t.espera > 0) continue;
-      for (const a of partida.atores) if (a.vivo && a !== t.dono && !a.voa && !(t.dono && a.aliado && t.dono === p) && a.ator.noChao && Math.abs(a.pos.y - t.pos.y) < 1 && d2(a.pos, t.pos) < (t.tipo === 'laco' ? .42 : .5) && !(t.dono === null && !a.ehJogador && r.chance(.8))) { pegar(t, a); break; } }
+    for (const t of [...armadilhas]) { t.espera -= .1; const dj = d2(t.pos, p.pos); if (!t.vista && dj < ver * (1 - .4 * (t.oculta || 0))) { t.vista = true; t.malha.visible = true; if (hab(partida, 'armadilhas') > .2) { jogo.audio.tocar('tique'); jogo.ui.aviso(`Cuidado, armadilha no chão: ${item(t.tipo).nome.toLowerCase()}`, 'ruim', 2); } } if (t.espera > 0) continue;
+      for (const a of partida.atores) if (a.vivo && a !== t.dono && !a.voa && !(t.dono?.bando && a.bando === t.dono.bando) && !(t.dono && a.aliado && t.dono === p) && !(t.dono?.aliado && (a.aliado || a.ehJogador)) && a.ator.noChao && Math.abs(a.pos.y - t.pos.y) < 1 && d2(a.pos, t.pos) < (t.tipo === 'laco' ? .42 : .5) && !(t.dono === null && !a.ehJogador && r.chance(.8))) { pegar(t, a); break; } }
   }
   for (const ev of ['dano', 'morte', 'alianca']) eventos.em(ev, (e) => { if (ev !== 'dano' || (!e.origem?.continuo && (e.alvo.ehJogador || e.origem?.quem === j()))) tedio = Math.max(0, tedio - (ev === 'morte' ? 10 : 5)); });
   const api = {

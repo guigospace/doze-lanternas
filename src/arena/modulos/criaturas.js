@@ -16,7 +16,7 @@ const RONDA = 25, RONDA_LONGE = 60, RONDA_PAUSA = 60;   // aves ladras: quanto s
 const SEM_CHAO = new Set(['mergulho', 'ladra', 'polvo']);   // voltam para casa do próprio jeito, não andando
 /** Ator de criatura com níveis de detalhe (o do núcleo cria sem LOD). */
 function atorCriatura(e, { mundo, cena, x, z, rot }) {
-  const a = Object.create(Ator.prototype); a.p = createCreatureLOD(e.tipo, e.cfg, { cache: true, distances: [9, 26] }); Object.assign(a, { mundo, cena, ehCriatura: true, raio: e.raio, grupo: a.p.group, altura: a.p.heightMeters * e.escala, rot, vel: new THREE.Vector3(), noChao: true, congelado: false, velAndar: 1.5, velCorrer: e.vel, atual: null, acao: null, nomeAcao: null });
+  const a = Object.create(Ator.prototype); a.p = createCreatureLOD(e.tipo, e.cfg, { cache: true, distances: [28, 65] }); Object.assign(a, { mundo, cena, ehCriatura: true, raio: e.raio, grupo: a.p.group, altura: a.p.heightMeters * e.escala, rot, vel: new THREE.Vector3(), noChao: true, congelado: false, velAndar: 1.5, velCorrer: e.vel, atual: null, acao: null, nomeAcao: null });
   a.grupo.scale.setScalar(e.escala); a.grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); a.pos = a.grupo.position; a.pos.set(x, mundo.chaoEm(x, z), z); a.grupo.rotation.y = rot; a.mixer = new THREE.AnimationMixer(a.grupo); a.mixer.addEventListener('finished', (ev) => { if (a.acao?.a === ev.action) a._fimAcao(true); }); cena.add(a.grupo); a.laco('Idle', 0); return a;
 }
 export function instalar(partida) {

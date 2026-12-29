@@ -23,3 +23,6 @@ export function habilidadesDoDistrito(d) {
 export const nivel01 = (hab, id) => ((hab?.[id] ?? 1) - 1) / 9;
 /** Soma treino; devolve o novo nível. */
 export function treinar(hab, id, quanto) { hab[id] = Math.min(NIVEL_MAX, Math.round((hab[id] + quanto) * 100) / 100); return hab[id]; }
+
+/** Quanto uma atividade rende, pela nota 0..1: de 1 a 2,5 níveis. Vale para o distrito e para a Sala de Exibição. */
+export const ganhoDaAtividade = (nota) => Math.round((1 + 1.5 * Math.min(1, Math.max(0, nota))) * 10) / 10;

@@ -4,8 +4,8 @@ import { Voxels, mesh, PIXEL } from 'guigo-voxel-engine';
 import { configDeGala } from '../capital/trajes.js';
 
 /** Leiloeira da Casa dos Lances: petróleo e latão, gola de etiquetas, sineta de balcão na cabeça e um martelinho. */
-export const BENVINDA = { ...DEFAULT_CONFIG, name: 'Benvinda Arremate', height: 'tall', width: 'narrow', breasts: true, bust: 'small', skin: '8D5A3E', hair: 'bob', hairColor: '3B3B4A', eyes: 'almond', eyeColor: 'B58A2A', brows: 'arched', mouth: 'small', blush: false,
-  top: 'doublet', topColor1: '1F6F6A', topColor2: 'E0A458', bottom: 'longSkirt', bottomColor1: '1F6F6A', bottomColor2: 'E0A458', shoes: 'heels', shoeColor: '3A2A22', gloves: 'long', gloveColor: 'F4E4C4', headwear: 'none', glasses: 'monocle', glassesColor: 'E0A458', earrings: 'drop', earringsColor: 'E0A458', accessories: [], rightWeapon: null, leftWeapon: null };
+export const BENVINDA = { ...DEFAULT_CONFIG, name: 'Benvinda Arremate', height: 'tall', width: 'narrow', breasts: true, bust: 'small', skin: '8D5A3E', hair: 'wavyBob', hairColor: '3B3B4A', eyes: 'almond', eyeColor: 'B58A2A', brows: 'arched', mouth: 'small', blush: false,
+  top: 'waistcoat', topColor1: '1F6F6A', topColor2: 'E0A458', bottom: 'tieredSkirt', bottomColor1: '1F6F6A', bottomColor2: 'E0A458', shoes: 'heels', shoeColor: '3A2A22', gloves: 'long', gloveColor: 'F4E4C4', headwear: 'none', glasses: 'monocle', glassesColor: 'E0A458', earrings: 'drop', earringsColor: 'E0A458', accessories: [], rightWeapon: null, leftWeapon: null };
 
 export function enfeitarBenvinda(ator) {
   const tr = ator.grupo.getObjectByName('Tronco'), ca = ator.grupo.getObjectByName('Cabeca'), mao = ator.grupo.getObjectByName('ArmaD'), feitos = [];

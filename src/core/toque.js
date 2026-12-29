@@ -2,7 +2,7 @@
 // a alavanca e os botões viram as mesmas teclas, então o resto do jogo não precisa saber de onde veio o comando.
 // Quem usa teclas próprias declara o que mostrar com entrada.toque.usar({ botoes: [['KeyA', 'Esquerda']], andar, olhar, tela }).
 import './toque.css';
-import { TEXTO } from './controle.js';
+import { TEXTO, somaMouse } from './controle.js';
 import { arranjar, aplicarVariaveis, posicao, editar } from './toqueArranjo.js';
 import { ICONES, icone } from './toqueIcones.js';
 
@@ -13,22 +13,24 @@ const RAIO = 54, MORTA = .14, LADO = .42;
 /** Cenas reconhecidas pelo que está na tela (as que não chamam usar()). Função: recebe o elemento, pode devolver null. */
 const CENAS = [
   ['.vd-pavio', { olhar: true, botoes: [['Space', 'Largar', 'g']] }],
-  ['#c-ar', { tela: 'KeyE', botoes: [['KeyE', 'Respirar', 'g']] }],
   ['#nome23 .barra', { tela: 'KeyE', botoes: [['KeyE', 'Segurar', 'g']] }],
   ['#aceno', { botoes: [['KeyA', '◀ Acenar', 'g e'], ['KeyD', 'Acenar ▶', 'g']] }],
 ];
 export const AJUDA_TOQUE = [['espada', 'Atacar. Segure para o golpe forte'], ['arco', 'Atirar: segure, arraste e solte'], ['escudo', 'Bloquear, segurando'], ['mira', 'Mirar com o arco'], ['esquiva', 'Esquivar'], ['pulo', 'Pular'], ['alvo', 'Travar o alvo'], ['cura', 'Curar com o melhor item'], ['mao', 'Interagir'], ['agacha', 'Agachar: toque no meio da alavanca']].map(([i, t]) => [ICONES[i], t]);
 /** Abas da janela única do celular. A bolsa só existe na arena. */
-const ABAS = [['bolsa', 'Bolsa'], ['pausa', 'Pausa'], ['controles', 'Controles']];
+const ABAS = [['bolsa', 'Bolsa'], ['atributos', 'Atributos'], ['pausa', 'Pausa'], ['controles', 'Controles']];
+
+/** Capítulos sem trecho andando (logo, sem botão de pausa na tela): o atalho dos atributos fica sozinho no canto. */
+const SEM_ANDAR = ['entrevista', 'final'];
 
 export class Toque {
   constructor(jogo) {
     this.jogo = jogo; this.ativo = false; this.eixo = { x: 0, y: 0, m: 0 }; this.usos = []; this.dedos = new Map(); this.presas = new Map(); this.wasd = new Set(); this.chave = null; this.ctx = null; this.mx = this.my = 0; this.sujo = true;
-    const el = this.el = document.createElement('div'); el.id = 'tq'; el.innerHTML = '<div class="tq-zona"></div><div class="tq-alav"><i></i></div><div class="tq-bts"></div><div class="tq-topo"></div><button class="tq-cheia" type="button">Tela cheia</button><nav class="tq-abas" hidden></nav>';
+    const el = this.el = document.createElement('div'); el.id = 'tq'; el.innerHTML = '<div class="tq-zona"></div><div class="tq-alav"><i></i></div><div class="tq-bts"></div><div class="tq-topo"></div><button class="tq-cheia" type="button">Tela cheia</button><button class="tq-atr" type="button">Atributos</button><nav class="tq-abas" hidden></nav>';
     document.body.append(el); const gira = this.gira = document.createElement('div'); gira.id = 'tq-gira'; gira.innerHTML = '<div><i></i><h2>Vire o aparelho</h2><p>O jogo é jogado na horizontal. Ele fica pausado até você virar.</p></div>'; document.body.append(gira);
-    const q = (s) => el.querySelector(s); this.zona = q('.tq-zona'); this.alav = q('.tq-alav'); this.bts = q('.tq-bts'); this.topo = q('.tq-topo'); this.cheia = q('.tq-cheia'); this.cheia.onclick = () => this.telaCheia(); this.abas = q('.tq-abas'); this.abas.onclick = (e) => { const a = e.target.closest('[data-aba]')?.dataset.aba; if (a) this.irAba(a); };
+    const q = (s) => el.querySelector(s); this.zona = q('.tq-zona'); this.alav = q('.tq-alav'); this.bts = q('.tq-bts'); this.topo = q('.tq-topo'); this.cheia = q('.tq-cheia'); this.cheia.onclick = () => this.telaCheia(); this.atr = q('.tq-atr'); this.atr.onclick = () => jogo.atributos.abrir(); this.abas = q('.tq-abas'); this.abas.onclick = (e) => { const a = e.target.closest('[data-aba]')?.dataset.aba; if (a) this.irAba(a); };
     // quem está jogando agora: dedo, mouse ou teclado
-    const troca = (e) => { if (e.pointerType === 'touch') this.ligar(true); else if (e.pointerType === 'mouse' && e.isTrusted && (e.type === 'pointerdown' || Math.abs(e.movementX) + Math.abs(e.movementY) > 3)) this.ligar(false); };
+    const andou = somaMouse(), troca = (e) => { if (e.pointerType === 'touch') this.ligar(true); else if (this.ativo && e.pointerType === 'mouse' && e.isTrusted && (e.type === 'pointerdown' || andou(e))) this.ligar(false); };
     addEventListener('pointerdown', troca, true); addEventListener('pointermove', troca, true);
     addEventListener('keydown', (e) => { if (e.isTrusted && !e.target.matches?.('input,textarea') && e.code && e.key !== 'Unidentified') this.ligar(false); }, true);
     // gestos
@@ -49,7 +51,7 @@ export class Toque {
   ligar(sim) {
     if (sim === this.ativo) return; const { entrada: e } = this.jogo; this.ativo = sim; document.body.classList.toggle('tq', sim);
     if (sim) { e.controle?.ligar(false); if (document.pointerLockElement) document.exitPointerLock(); } else { this.soltarTudo(); this.montar(null); }
-    e.controle?.traduzir(); this.jogo.redimensionar?.(); this.deitar(); if (!sim && e.querPonteiro && !e.bloqueada) e.travar();
+    e.controle?.traduzir(); this.jogo.redimensionar?.(); this.deitar(); if (!sim && e.querPonteiro && !e.bloqueada) e.travar(); this.jogo.ponteiro?.();
   }
   /** Abre a tela em que o jogador põe os comandos onde preferir. */
   async posicionar() { this.soltarTudo(); await editar(this.jogo); }
@@ -60,15 +62,16 @@ export class Toque {
   get tela() { return this.jogo.cap?.partida?.modulos?.inventario?.tela; }
   get podeBolsa() { const p = this.jogo.cap?.partida; return !!(this.tela && p.fase === 'jogo' && p.jogador?.vivo && !p.ocupado && !p.terminada && !this.usos.length); }
   /** Aba aberta agora. Baú e corpo usam a tela da bolsa, mas não são a janela. */
-  get aba() { const j = this.jogo; return !this.ativo || document.querySelector('.tq-ed') ? null : j.pausado ? (this.abaPausa || 'pausa') : this.tela?.aberta && !j.ui.raiz.querySelector('.vd-inv .saq') ? 'bolsa' : null; }
+  get aba() { const j = this.jogo; return !this.ativo || document.querySelector('.tq-ed') ? null : j.atributos.aberto ? 'atributos' : j.pausado ? (this.abaPausa || 'pausa') : this.tela?.aberta && !j.ui.raiz.querySelector('.vd-inv .saq') ? 'bolsa' : null; }
   irAba(a) {
-    const j = this.jogo; if (a === 'bolsa') { if (!this.podeBolsa) return; j.pausar(false); if (!this.tela.aberta) this.tela.abrir(); } else if (a === 'fechar') { this.tela?.fechar(); j.pausar(false); }
+    const j = this.jogo; if (a === 'atributos') { if (this.tela?.aberta) this.tela.fechar(); j.atributos.abrir(); return this.pintarAbas(); } j.atributos.fechar();
+    if (a === 'bolsa') { if (!this.podeBolsa) return; j.pausar(false); if (!this.tela.aberta) this.tela.abrir(); } else if (a === 'fechar') { this.tela?.fechar(); j.pausar(false); }
     else { this.abaPausa = a; if (this.tela?.aberta) this.tela.fechar(); j.pausar(true); } this.pintarAbas();
   }
   pintarAbas() {
-    const a = this.aba, k = a && a + this.podeBolsa; if (!this.jogo.pausado) this.abaPausa = null; if (a && a !== 'bolsa') { const f = this.jogo.ui.raiz.querySelector('#pausa .folha'); if (f && f.dataset.aba !== a) f.dataset.aba = a; }
+    const j = this.jogo.cap || {}, a = this.aba, k = a && a + this.podeBolsa + j.pausavel; if (!this.jogo.pausado) this.abaPausa = null; if (a && a !== 'bolsa') { const f = this.jogo.ui.raiz.querySelector('#pausa .folha'); if (f && f.dataset.aba !== a) f.dataset.aba = a; }
     if (k === this.kAbas) return; this.kAbas = k; this.abas.hidden = !a; document.body.classList.toggle('tq-janela', !!a);
-    if (a) this.abas.innerHTML = ABAS.filter(([c]) => c !== 'bolsa' || a === 'bolsa' || this.podeBolsa).map(([c, n]) => `<button type="button" data-aba="${c}" class="${c === a ? 'on' : ''}">${n}</button>`).join('') + '<button type="button" data-aba="fechar" aria-label="Fechar">✕</button>';
+    if (a) this.abas.innerHTML = ABAS.filter(([c]) => (c === 'bolsa' ? a === 'bolsa' || this.podeBolsa : c === 'atributos' ? this.jogo.atributos.pode : j.pausavel !== false)).map(([c, n]) => `<button type="button" data-aba="${c}" class="${c === a ? 'on' : ''}">${n}</button>`).join('') + '<button type="button" data-aba="fechar" aria-label="Fechar">✕</button>';
   }
   /** Declara os comandos de um minijogo ou cena. Aceita objeto ou função (reavaliada a cada quadro). Devolve a função que desfaz. */
   usar(d) { if (!d) return () => {}; this.usos.push(d); return () => { this.usos = this.usos.filter((x) => x !== d); }; }
@@ -98,6 +101,7 @@ export class Toque {
     const j = p.jogador, inv = p.modulos.inventario; if (!j) return null; const luta = p.fase === 'jogo' && j.vivo && !j.nadando && !p.ocupado, longe = j.dadosArma?.distancia, b = [];
     const t = !!p.modulos.combate?.travado, r = this.haRival ? 17 : 13; this.haRival = p.atores.some((a) => a !== j && a.vivo && !a.aliado && Math.abs(a.pos.x - j.pos.x) < r && Math.abs(a.pos.z - j.pos.z) < r);   // bloquear e travar só com alguém por perto; a folga evita piscar
     if (luta) { b.push(['Mouse0', longe ? 'Atirar' : 'Atacar', 'g'], ['KeyQ', 'Esquivar']); if (longe || this.haRival || this.presas.has('Mouse2')) b.push(['Mouse2', longe ? 'Mirar' : 'Bloquear']); }
+    if (j.escala) return { andar: true, olhar: true, pausa: true, botoes: [['Space', 'Impulso', 'g'], ['KeyC', 'Soltar']] };
     if (j.vivo && !j.nadando) b.push(['Space', 'Pular']);
     if (luta) { if (t || this.haRival) b.push(['KeyR', t ? 'Soltar alvo' : 'Travar alvo', t ? 'liga' : '']); if ((j.vida < j.vidaMax * .8 || j.efeitos.sangrando > 0 || j.efeitos.veneno > 0) && inv?.rapido?.()) b.push(['KeyF', 'Cura']); }
     return { andar: true, olhar: true, pausa: true, bolsa: p.fase === 'jogo' && !p.ocupado, agacha: j.vivo && !j.nadando, agachado: !!j.agachado, luta: true, botoes: b };
@@ -146,6 +150,7 @@ export class Toque {
     this.pintarAbas(); if (!this.ativo) return; const c = this.ctx = this.contexto(), e = this.jogo.entrada;
     for (const [id, d] of [...this.dedos]) if (!this.vale(d, c)) this.subiu(id); this.montar(c); this.pintarAcao();
     this.cheia.style.display = this.jogo.nomeCap === 'titulo' && !this.jogo.trocando && this.podeTelaCheia && !this.emTelaCheia ? 'block' : 'none';
+    this.atr.style.display = !c?.pausa && SEM_ANDAR.includes(this.jogo.nomeCap) && !this.aba && this.jogo.atributos.pode ? 'block' : 'none';
     const quer = new Set(), { x, y, m } = this.eixo; if (m) { const n = Math.hypot(x, y); if (x / n > .4) quer.add('KeyD'); if (x / n < -.4) quer.add('KeyA'); if (y / n < -.4) quer.add('KeyW'); if (y / n > .4) quer.add('KeyS'); }
     for (const k of [...this.wasd]) if (!quer.has(k)) { this.wasd.delete(k); this.soltar(k); } for (const k of quer) if (!this.wasd.has(k)) { this.wasd.add(k); this.prender(k); }
     const corre = !!c?.pausa && m > (this.corre ? .86 : .97) && !this.jogo.cap?.partida?.jogador?.agachado; if (corre !== !!this.corre) { this.corre = corre; this[corre ? 'prender' : 'soltar']('ShiftLeft'); this.alav.classList.toggle('corre', corre); }

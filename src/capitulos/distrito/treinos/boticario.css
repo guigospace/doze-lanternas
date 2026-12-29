@@ -1,0 +1,22 @@
+/* boticario.css — alvos sobre os ingredientes, o papel da receita e a linha do pedido */
+.bot-ing { position: absolute; z-index: 12; pointer-events: auto; cursor: pointer; touch-action: none; display: flex; align-items: flex-end; justify-content: center; }
+.bot-ing.mudo { pointer-events: none; }
+.bot-ing > span { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 8px); background: #12172be8; color: var(--papel); padding: 3px 4px 4px; border-bottom: 4px solid #46507a; font-size: 20px; line-height: 1.25; white-space: nowrap; }
+.bot-ing b { font-weight: 700; } .bot-ing kbd { font: 700 14px/1 var(--texto); background: var(--papel); color: var(--tinta); padding: 3px 6px 2px; } .bot-ing i { font-style: normal; font-weight: 700; color: var(--ambar); } .bot-ing i:empty { display: none; }
+.bot-ing.sel > span { border-color: var(--ambar); box-shadow: 0 0 0 2px var(--ambar); } .bot-ing.falta b { color: #ff8f7a; }
+.bot-papel { position: absolute; left: 50%; top: 7.5%; width: 380px; margin-left: -190px; z-index: 15; perspective: 900px; pointer-events: none; }
+.bot-papel > div { background: var(--papel); color: var(--tinta); padding: 14px 20px 14px; box-shadow: 0 8px 0 #0005; transform: rotateX(-92deg); transform-origin: 50% 0; opacity: 0; transition: transform .28s ease-in, opacity .05s .24s; }
+.bot-papel.on > div { transform: none; opacity: 1; transition: transform .28s ease-out, opacity .05s; }
+.bot-papel h4 { margin: 0 0 8px; font: 700 27px/1.05 var(--titulo); } .bot-papel ul { list-style: none; margin: 0; padding: 0; } .bot-papel p { margin: 7px 0 0; font-size: 18px; font-weight: 700; line-height: 1.2; color: #a5331f; }
+.bot-papel li { display: flex; align-items: center; gap: 12px; padding: 4px 0; border-top: 2px dotted #2a201840; font-size: 25px; line-height: 1.1; } .bot-papel li img { width: 38px; height: 38px; image-rendering: pixelated; background: #2a2018; padding: 3px; }
+.bot-papel li em { margin-left: auto; font-style: normal; font-weight: 700; font-size: 28px; } .bot-papel.res li em { font-size: 21px; } .bot-papel em.ok { color: #1f6b58; } .bot-papel em.nao { color: #b3301c; }
+.bot-papel u { display: block; height: 6px; background: #2a201826; margin-top: 10px; } .bot-papel u i { display: block; height: 100%; background: var(--brasa); }
+.bot-ped { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; font-size: 19px; line-height: 1.3; margin: 2px 0 7px; } .bot-ped b { color: var(--tinta); background: var(--ambar); padding: 0 10px; } .bot-ped b:empty, .bot-ped span:empty { display: none; } .bot-ped.novo b { animation: bot-novo .5s; }
+@keyframes bot-novo { from { transform: scale(1.12); background: #fff; } }
+.bot-acoes { display: none; gap: 10px; margin: 0 0 9px; } .bot-hud.prep .bot-acoes { display: flex; } .bot-acoes > div { flex: 1; text-align: center; padding: 6px 8px 5px; background: #2c3558; cursor: pointer; pointer-events: auto; font-size: 18px; font-weight: 700; white-space: nowrap; } .bot-acoes > div:hover { background: #46507a; } .bot-acoes > div:last-child { background: var(--brasa); }
+body.tq .bot-hud .bot-acoes { display: none; } body.tq .bot-ing kbd, body.gp .bot-ing kbd { display: none; }
+@media (max-height: 540px) {
+  .bot-ing > span { font-size: 17px; border-bottom-width: 3px; gap: 5px; } .bot-ped { font-size: 16px; margin: 0 0 4px; }
+  .bot-papel { top: 78px; width: 340px; margin-left: -170px; } .bot-papel > div { padding: 8px 16px 10px; } .bot-papel h4 { font-size: 21px; margin-bottom: 4px; } .bot-papel li { font-size: 20px; padding: 2px 0; } .bot-papel li img { width: 28px; height: 28px; } .bot-papel li em { font-size: 22px; } .bot-papel.res li em { font-size: 18px; } .bot-papel p { font-size: 15px; margin-top: 4px; }
+  .bot-papel.n5 li, .bot-papel.n6 li { font-size: 17px; padding: 0; } .bot-papel.n5 li img, .bot-papel.n6 li img { width: 22px; height: 22px; padding: 2px; }
+}

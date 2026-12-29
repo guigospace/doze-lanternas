@@ -3,16 +3,17 @@ import * as THREE from 'three';
 import { randomNpc } from 'guigo-voxel-character-creator';
 import { createCreatureLOD, QUADRUPED_PRESETS, BIRD_PRESETS, OCTOPUS_PRESETS, SERPENT_PRESETS } from 'guigo-voxel-creature-creator';
 import { Ator } from '../../core/ator.js';
-import { roupaDoDistrito } from '../../dados/tributos.js';
+import { cabeloDeGente, roupaDoDistrito } from '../../dados/guardaroupa.js';
 import { sorteador, dist2D, girarPara } from '../../core/util.js';
+import { FALAS, falar } from '../../dados/falas.js';
 const SEM = { rightWeapon: null, leftWeapon: null };
-export function figura(d, semente, extra = {}) { const r = sorteador(`${d.id}-${semente}`); return { ...randomNpc('human', `${d.id}-${semente}`, { role: 'peasant' }), headwear: 'none', ...roupaDoDistrito(d, r), ...SEM, ...extra }; }
+export function figura(d, semente, extra = {}) { const r = sorteador(`${d.id}-${semente}`); const n = randomNpc('human', `${d.id}-${semente}`, { role: 'peasant' }), ela = extra.breasts ?? n.breasts; return { ...n, hair: cabeloDeGente(r, ela), ...roupaDoDistrito(d, r, { ela, morador: true }), ...SEM, ...extra }; }
 
-/** ficha: { nome, x, z, rot, faz: clipe | 'anda' | null, cada: s, rota: [[x,z]…], arma, cfg, falas: [], som } */
+/** ficha: { nome, x, z, rot, faz: clipe | 'anda' | null, cada: s, rota: [[x,z]…], arma, cfg, falas: [], som, dizer?: () => texto (troca o sorteio) } */
 export class Morador {
   constructor(jogo, d, f, { mundo, cena, i }) {
     this.jogo = jogo; this.f = f; this.a = new Ator(figura(d, 'm' + i, { ...(f.arma ? { rightWeapon: f.arma } : {}), ...f.cfg }), { mundo, cena, x: f.x, z: f.z, rot: f.rot ?? 0, lod: true });
-    this.a.p.lod.distances = [5, 17]; this.t = i * .7; this.n = 0; this.passo = 0; this.rot0 = f.rot ?? 0; this.falando = false; this.fala = 0;
+    this.t = i * .7; this.n = 0; this.passo = 0; this.rot0 = f.rot ?? 0; this.falando = false; this.d = d; this.vez = 0; this.fala = Math.floor(Math.random() * 2);
     if (f.faz === 'Sit') this.a.tocar('Sit', { manter: true });
   }
   get pos() { return this.a.pos; }
@@ -24,9 +25,18 @@ export class Morador {
     } else if (f.faz !== 'Sit') { a.mover(0, 0, 0, dt); a.rot = girarPara(a.rot, this.alvo ?? a.rot, 9, dt); }
     a.atualizar(dt, camera);
   }
+  /** As falas do cenário (com as dicas) se alternam com as novas do distrito: fixa, nova, fixa, nova, nova, fixa… */
+  proxima() {
+    const { f, jogo, d } = this, n = this.vez++, fixa = () => f.falas[this.fala++ % f.falas.length]; if (f.dizer) return f.dizer();
+    if (n < 3 ? n % 2 === 0 : n % 3 === 2) return fixa();
+    if (/menin|crian|garot|guri|aprendiz/i.test(f.nome)) return falar(jogo, 'distrito.morador.crianca');
+    if (/autômato/i.test(f.nome)) return falar(jogo, 'distrito.morador.automato');
+    const c = `distrito.morador.${d.id}`, sobra = (jogo.estado.falas?.[c]?.length ?? 0) < (FALAS[c]?.length ?? 0);   // metade das vezes, uma fala do ofício daqui
+    return falar(jogo, sobra && Math.random() < .5 ? c : ['distrito.morador', c], { distrito: d.nome }, f.falas[0]);
+  }
   async conversar(jogador, ver) {
     this.falando = true; if (this.f.faz !== 'Sit') this.a.soltar(); this.alvo = Math.atan2(jogador.pos.x - this.pos.x, jogador.pos.z - this.pos.z);
-    const l = this.f.falas, t = l[this.fala++ % l.length]; try { await this.jogo.ui.dialogo(this.f.nome, t, { ator: this.a, expressao: this.f.exp ?? 'happy' }); ver?.(); } finally { this.falando = false; }
+    const t = this.proxima(); try { await this.jogo.ui.dialogo(this.f.nome, t, { ator: this.a, expressao: this.f.exp ?? 'happy' }); ver?.(); } finally { this.falando = false; }
   }
   dispose() { this.a.dispose(); }
 }
@@ -34,7 +44,7 @@ const PRE = { quadruped: QUADRUPED_PRESETS, bird: BIRD_PRESETS, octopus: OCTOPUS
 /** ficha: { tipo, preset, cfg, x, z, raio (passeio), escala, voa: {r, y, vel, cx, cz}, y } */
 export class Bicho {
   constructor(f, { mundo, cena, i }) {
-    this.f = f; this.mundo = mundo; this.cena = cena; this.p = createCreatureLOD(f.tipo, { ...PRE[f.tipo][f.preset], ...f.cfg }, { cache: true, distances: [6, 18] });
+    this.f = f; this.mundo = mundo; this.cena = cena; this.p = createCreatureLOD(f.tipo, { ...PRE[f.tipo][f.preset], ...f.cfg }, { cache: true, distances: [24, 60] });
     this.g = this.p.group; this.g.scale.setScalar(f.escala ?? 1); this.g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     this.mixer = new THREE.AnimationMixer(this.g); this.pos = this.g.position; this.pos.set(f.x ?? 0, f.y ?? 0, f.z ?? 0); this.t = i * 2.1; this.rot = i; this.alvo = null; cena.add(this.g); this.laco(f.voa ? (this.p.clips.Glide ? 'Glide' : 'Swim') : 'Idle');
     this.col = f.colide ? mundo.circulo(this.pos.x, this.pos.z, f.colide) : null;

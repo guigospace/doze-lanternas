@@ -1,4 +1,4 @@
-// armas.js — lâminas (corte no ângulo), hastes (estocada em argolas), pontaria (arco, vento e respiração).
+// armas.js — lâminas (corte no ângulo), hastes (estocada em argolas), pontaria (arco e vento).
 import { limitar } from '../../../core/util.js';
 const PI = Math.PI, PASSO = .05;
 
@@ -83,12 +83,12 @@ export const hastes = {
 
 export const pontaria = {
   titulo: 'Alvos e vento', dur: 32, armas: [null, 'bow'],
-  regra: 'Você tem 8 flechas: mire com o mouse, segure o clique até puxar tudo e solte.\nO vento leva a flecha para o lado da fita, então mire um pouco para o outro lado. Segure `Shift` para tremer menos.',
-  regraGp: "Você tem 8 flechas: mire com `R`, segure `RT` até puxar tudo e solte.\nO vento leva a flecha para o lado da fita, então mire um pouco para o outro lado. Segure `Shift` para tremer menos.", gp: { LB: 'ShiftLeft', LT: 'ShiftLeft' },
-  regraTq: 'Você tem 8 flechas: arraste para mirar, segure Puxar até o fim e solte. Dá para mirar com o mesmo dedo.\nO vento leva a flecha para o lado da fita, então mire um pouco para o outro lado. Segure Fôlego para tremer menos.', tq: { olhar: true, sens: .7, botoes: [['ShiftLeft', 'Fôlego', 'g e'], ['Mouse0', 'Puxar', 'g']] },
+  regra: 'Você tem 8 flechas: mire com o mouse, segure o clique até puxar tudo e solte.\nO vento leva a flecha para o lado da fita, então mire um pouco para o outro lado.',
+  regraGp: "Você tem 8 flechas: mire com `R`, segure `RT` até puxar tudo e solte.\nO vento leva a flecha para o lado da fita, então mire um pouco para o outro lado.",
+  regraTq: 'Você tem 8 flechas: arraste para mirar, segure Puxar até o fim e solte. Dá para mirar com o mesmo dedo.\nO vento leva a flecha para o lado da fita, então mire um pouco para o outro lado.', tq: { olhar: true, sens: .7, botoes: [['Mouse0', 'Puxar', 'g']] },
   montar(P) {
-    P.armas('bow'); P.por(.1, 0); const s = P.est; Object.assign(s, { yaw: 0, pit: 0, vento: 0, puxa: 0, ar: 1, flechas: 8, pontos: 0, alvos: [], voo: [], cx: 0, cy: 0 });
-    const ex = P.extra('<div class="med"><div class="n ar"></div><label>Fôlego</label></div>'), ar = ex.querySelector('.ar'), mira = P.mira(), OLHO = [-.5, 1.75, -1.7];
+    P.armas('bow'); P.por(.1, 0); const s = P.est; Object.assign(s, { yaw: 0, pit: 0, vento: 0, puxa: 0, flechas: 8, pontos: 0, alvos: [], voo: [], cx: 0, cy: 0 });
+    const mira = P.mira(), OLHO = [-.5, 1.75, -1.7];
     const alvo = (i) => {
       const g = P.grupo([0, 1.05 + i * .62, 4.6 + i * .5]), r = 12 - Math.round(P.dif * 3);
       P.vox((v) => v_disco(v, r, (d) => (d < r * .3 ? 'D8432B' : d < r * .62 ? 'F4E4C4' : (d < r * .84 ? '3E5C8A' : 'E2CB9D'))), { pai: g, origin: 'center' });
@@ -101,9 +101,9 @@ export const pontaria = {
     s.desvio = () => s.vento;   // metros para a direita da tela no plano do alvo
     s.direcao = () => { const y = s.yaw + s.cx, p = s.pit + s.cy; return [-Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)]; };
     let T = 0; const segue = (dt) => {
-      T += dt; const pr = P.segura('ShiftLeft') && s.ar > 0; s.ar = limitar(s.ar + (pr ? -.42 : .2) * dt, 0, 1); const b = (pr ? .12 : 1) * (.016 + P.dif * .014) * (1 + (s.puxa >= 1 ? .3 : 0));
+      T += dt; const b = (.016 + P.dif * .014) * (1 - s.puxa * .6);   // a mão firma quando o arco está todo puxado
       s.cx = Math.sin(T * 1.7) * b; s.cy = Math.sin(T * 2.6 + 1) * b * .8; s.yaw = limitar(s.yaw + P.mouse.dx * .0014, -.6, .6); s.pit = limitar(s.pit - P.mouse.dy * .0014, -.3, .5);
-      const d = s.direcao(); P.camera(OLHO, [OLHO[0] + d[0] * 5, OLHO[1] + d[1] * 5, OLHO[2] + d[2] * 5]); ar.style.width = s.ar * 100 + '%'; ar.style.background = s.ar < .25 ? 'var(--brasa)' : '';
+      const d = s.direcao(); P.camera(OLHO, [OLHO[0] + d[0] * 5, OLHO[1] + d[1] * 5, OLHO[2] + d[2] * 5]);
       pan.forEach((m, i) => { m.position.set(-s.vento * (i + .6) * .3, -.05 * i * (1 - Math.abs(s.vento)) * 1.6 + Math.sin(T * 9 - i) * .03, 0); });
       for (const a of s.alvos) { a.f += a.w * dt; a.g.position.x = Math.sin(a.f) * a.amp; if (a.cai > 0) { a.cai -= dt; a.g.rotation.x = a.cai > 0 ? Math.min(PI / 2, (1 - a.cai) * 8) : 0; } }
     };

@@ -12,3 +12,17 @@
 .mj .teclas { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; } .mj .teclas .tecla { opacity: .55; min-width: 2em; } .mj .teclas .agora { opacity: 1; background: var(--ambar); } .mj .teclas .foi { background: var(--musgo); color: #fff; border-color: #25594d; opacity: 1; }
 .mj .barra { height: 5px; margin-top: 7px; }
 .mj .pronto { margin: 4px 0; font-size: 16px; line-height: 1.3; }
+/* pesca: coluna de água de pé, ao lado do corpo para não tampar quem pesca */
+:root .mj.pesca { left: 68%; width: 330px; }
+.mj.pesca .corpo:has(.agua) { display: grid; grid-template-columns: 1fr 76px 18px; gap: 10px; height: clamp(170px, calc(100vh - 150px), 290px); }
+.mj .texto { display: flex; flex-direction: column; font-size: 16px; line-height: 1.25; } .mj .texto > b { font-size: 18px; color: var(--ambar); } .mj .texto > i { font-style: normal; color: var(--papel2); } .mj .texto p { margin: 10px 0; }
+.mj .texto strong { margin-top: auto; padding: 4px 8px; background: #3d8f7c; color: #fff; } .mj .texto strong.mau { background: var(--brasa); }
+.mj .agua { position: relative; overflow: hidden; background: linear-gradient(#3f86a8 0 14%, #32708f 14% 38%, #285a78 38% 64%, #1f4661 64% 86%, #18364d 86%); box-shadow: 0 0 0 3px #07090f; } .mj .agua > * { position: absolute; }
+.mj .ondas { inset: 0 -32px 0 0; background: linear-gradient(90deg, #f4e4c4 50%, #a9d3dc 50%) 0 0 / 32px 4px repeat-x, linear-gradient(90deg, #a9d3dc 25%, #0000 25%) 8px 4px / 32px 4px repeat-x, linear-gradient(90deg, #ffffff22 37%, #0000 37%) 0 0 / 32px 100% ; -webkit-mask: linear-gradient(#000 8px, #0000 8px 48px, #000 48px 52px, #0000 52px 116px, #000 116px 120px, #0000 120px 190px, #000 190px 194px, #0000 194px); mask: linear-gradient(#000 8px, #0000 8px 48px, #000 48px 52px, #0000 52px 116px, #000 116px 120px, #0000 120px 190px, #000 190px 194px, #0000 194px); animation: mjonda 2.4s steps(8) infinite; }
+@keyframes mjonda { to { transform: translateX(-32px); } }
+.mj .agua s { width: 4px; height: 4px; background: #cfe8ec99; bottom: 0; animation: mjbolha 3.9s steps(40) infinite; } @keyframes mjbolha { to { bottom: 96%; } }
+.mj .pegador { left: 4px; right: 4px; bottom: 0; background: #6fbf7399; box-shadow: inset 0 0 0 4px #9fe39a; } .mj .pegador.fora { background: #d8432b73; box-shadow: inset 0 0 0 4px #ee7a5e; }
+.mj .fio { top: 0; left: 15px; width: 2px; background: #f4e4c4b0; }
+.mj .peixe { left: 14px; width: 48px; height: 28px; margin-bottom: -14px; filter: drop-shadow(0 3px 0 #0b1a2766); } .mj .peixe svg { display: block; width: 100%; height: 100%; } .mj .peixe:not(.bate) svg + svg, .mj .peixe.bate svg:first-child { display: none; }
+.mj .medidor { position: relative; background: #07090f; box-shadow: 0 0 0 3px #07090f; } .mj .medidor i { position: absolute; left: 0; right: 0; bottom: 0; }
+body.tq .mj.pesca { left: 63%; width: 300px; } body.tq .mj.pesca .corpo:has(.agua) { height: clamp(170px, calc(100vh - 172px), 290px); } body.tq .mj.pesca .texto { font-size: 15px; } body.tq .mj.pesca .texto p { margin: 6px 0; }

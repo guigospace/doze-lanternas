@@ -9,7 +9,7 @@
 #dossie .lista button[aria-pressed=true] { background: #37586b; outline: 3px solid var(--ambar); }
 #dossie img { image-rendering: pixelated; display: block; width: 100%; height: 100%; object-fit: contain; }
 #dossie .lista b { position: absolute; left: 0; top: 0; background: #0b0e1acc; padding: 0 6px; } #dossie .lista .ok { position: absolute; right: 4px; top: 2px; color: var(--ambar); font-size: 18px; }
-#dossie .ficha { background: var(--papel); color: var(--tinta); padding: 34px 40px 26px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+#dossie .ficha { background: var(--papel); color: var(--tinta); padding: 34px 40px 26px; overflow: auto; display: flex; flex-direction: column; gap: 14px; } #dossie .ficha > * { flex-shrink: 0; }
 #dossie .cab { display: flex; gap: 22px; align-items: center; } #dossie .cab > div:first-child { width: 168px; height: 168px; background: var(--noite2); flex: none; }
 #dossie .cab h2 { font-size: 46px; } #dossie .cab p { margin: 6px 0 0; font-size: 19px; }
 #dossie .nota { font: 700 44px/1 var(--titulo); color: var(--brasa); }

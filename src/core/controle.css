@@ -1,4 +1,4 @@
-body.gp, body.gp * { cursor: none !important; }
+:root:root:root body:is(.gp, #sem):is(.gp, #sem), :root:root:root body:is(.gp, #sem):is(.gp, #sem) * { cursor: none !important; }   /* só com o controle na mão: mexer o mouse tira a classe */
 body.gp .gp-foco { outline: 4px solid var(--ambar) !important; outline-offset: 2px; box-shadow: 0 0 0 2px var(--tinta), 0 0 18px #f0a63aaa !important; position: relative; z-index: 3; }
 body.gp .cr-placa.gp-foco { position: absolute; }
 .tecla[data-b], #ui kbd[data-b] { border-radius: 50%; min-width: 1.5em; padding: 0; text-align: center; color: #fff; border-bottom-width: 3px; }

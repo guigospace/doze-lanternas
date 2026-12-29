@@ -107,7 +107,7 @@ body.tq-janela #pausa .folha:not([data-aba=controles]) .ctl, body.tq-janela #pau
 
 /* treinos: a ficha sobe, para os polegares ficarem livres embaixo */
 body.tq .tr { bottom: auto; top: calc(6px + var(--st)); width: min(620px, 66vw); padding: 5px 14px 8px; } body.tq .tr h3 { font-size: 21px; } body.tq .tr header b { font-size: 18px; } body.tq .tr p { font-size: 15px; line-height: 1.3; } body.tq .tr.valendo p { display: none; }
-body.tq .trpop { top: 34%; font-size: 34px; } body.tq .trpop.conta { top: 32%; font-size: 90px; } body.tq .trcomeca { top: 62%; } body.tq #c-ar { bottom: 11vh; }
+body.tq .trpop { top: 34%; font-size: 34px; } body.tq .trpop.conta { top: 32%; font-size: 90px; } body.tq .trcomeca { top: 62%; }
 
 /* telas baixas (celular deitado) */
 /* :root dá peso para vencer o CSS dos capítulos, que carrega depois */
@@ -175,8 +175,6 @@ body.tq .trpop { top: 34%; font-size: 34px; } body.tq .trpop.conta { top: 32%; f
   :root #d-postos ul { gap: 2px; margin-top: 3px; }
   :root #d-ganho { top: 22%; }
   :root #d-ganho h2 { font-size: 28px; }
-  :root #c-ar svg { width: 130px; height: 130px; }
-  :root #c-ar p { font-size: 16px; }
   :root #c-acesas { right: max(28px, var(--sr)); }
   :root .trnota { top: 14%; }
   :root .trnota h2 { font-size: 44px; }
@@ -278,8 +276,8 @@ body.tq .trpop { top: 34%; font-size: 34px; } body.tq .trpop.conta { top: 32%; f
 @media (max-width: 760px) { body.tq .hud-pop { display: none; } }
 body.tq #ui #nome23 .tecla { color: var(--tinta); display: inline; } body.tq #ui #nome23:has(.barra) { top: 24vh; } body.tq #ui #nome23:has(.barra) b { font-size: 30px; }
 body.tq .cr-abas button[aria-selected=true] { color: var(--tinta); background: var(--ambar); }
-body.tq #ui:has(#c-ar) #legenda { bottom: auto; top: calc(9vh + 10px); max-width: 46vw; }
 /* com as faixas de cinema, a legenda não pode ficar atrás delas em tela baixa */
 @media (max-height: 540px) { :root #ui.faixas #legenda { bottom: calc(9vh + 6px); } :root #ui.faixas #aceno { bottom: calc(9vh + 44px); } }
 body.tq:has(.tq-bts > .d > .tq-b:nth-child(4)) .mj { bottom: calc(100px + var(--sb)); }
 body.tq #ui .cr-pagina .cr-cores { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } body.tq #ui .cr-cores button { height: 44px; } body.tq #ui .cr-abas button, body.tq #ui .cr-nomes button { min-height: 42px; }
+body.tq #dialogo .escolhas:has(button:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

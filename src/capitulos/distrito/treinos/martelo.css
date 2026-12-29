@@ -1,0 +1,10 @@
+/* pontos quentes, mira e avisos curtos de "Martele onde brilha" (posição em pixels dada por martelo.js) */
+.mrt { inset: 0; z-index: 12; overflow: hidden; } .mrt > * { position: absolute; left: 0; top: 0; }
+.mrt-p { width: 0; height: 0; --r: 46px; } .mrt-p > * { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+.mrt-p i { width: calc(var(--r) * 1.7); height: calc(var(--r) * 1.7); background: radial-gradient(circle, #fff 0 24%, #ffe48a 25% 58%, #ffb63a 59% 100%); box-shadow: 0 0 0 3px #12172b, 0 0 26px 8px #ffd86a; }
+.mrt-p u { width: calc(var(--r) * 1.7); height: calc(var(--r) * 1.7); border: 5px solid #fff; box-shadow: 0 0 0 2px #12172b, inset 0 0 0 2px #12172b; box-sizing: content-box; }
+.mrt-p b { font: 700 calc(var(--r) * .95)/1 var(--titulo); color: #12172b; }
+.mrt-p.espera i { background: radial-gradient(circle, #ffe9b8 0 58%, #e39a4a 59%); box-shadow: 0 0 0 3px #12172b; } .mrt-p.acaba u { border-color: #ff5a3c; }
+.mrt-m { width: 0; height: 0; } .mrt-m::before { content: ''; position: absolute; width: 30px; height: 30px; margin: -18px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #12172b, inset 0 0 0 2px #12172b; } .mrt-m::after { content: ''; position: absolute; width: 8px; height: 8px; margin: -4px; background: #d8432b; box-shadow: 0 0 0 2px #fff; } body.tq .mrt-m { display: none; }
+.mrt-t { font: 700 30px var(--titulo); white-space: nowrap; color: #ffd98a; text-shadow: 0 2px 0 #12172b, 0 0 8px #12172b, 0 0 8px #12172b; animation: mrt-sobe .7s ease-out forwards; } .mrt-t.ma { color: #ff8a72; } @keyframes mrt-sobe { from { margin-top: 0; opacity: 1; } 60% { opacity: 1; } to { margin-top: -46px; opacity: 0; } }
+body.tq .mrt-t { font-size: 22px; }

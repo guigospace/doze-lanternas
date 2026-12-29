@@ -1,0 +1,20 @@
+/* aliados: nome, lanterninhas do laço, vida, pedido e direção */
+.al-painel { left: 24px; bottom: 205px; display: grid; gap: 4px; pointer-events: none; }
+.al-linha { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: start; gap: 0 8px; background: #12172baa; border-left: 4px solid var(--musgo); padding: 3px 10px 5px; font-size: 16px; width: max-content; min-width: 190px; }
+.al-linha b { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-lan { font-size: 14px; letter-spacing: -1px; white-space: nowrap; } .al-lan i { font-style: normal; opacity: .22; filter: grayscale(1); transition: opacity .4s, filter .4s; } .al-lan i.on { opacity: 1; filter: none; }
+.al-linha em { font-style: normal; font-size: 14px; color: var(--papel2); white-space: nowrap; } .al-linha s { display: inline-block; text-decoration: none; margin: 0 4px; color: var(--ambar); }
+.al-vida { grid-column: 1 / -1; height: 4px; background: #0b0e1ab0; } .al-vida i { display: block; height: 100%; background: var(--musgo); }
+.al-linha.perigo { border-color: var(--brasa); background: #7a2418cc; animation: al-pisca .7s infinite alternate; } .al-linha.perigo .al-vida i { background: var(--brasa); }
+.al-linha.sobe .al-lan { animation: al-sobe .8s; } .al-linha.desce .al-lan { animation: al-desce .8s; }
+@keyframes al-pisca { to { background: #b03a24dd; } } @keyframes al-sobe { 40% { transform: scale(1.35); } } @keyframes al-desce { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+body.tq .al-painel { left: calc(16px + var(--sl)); top: calc(150px + var(--st)); bottom: auto; gap: 2px; } body.tq .al-linha { font-size: 13px; padding: 1px 7px 3px; min-width: 0; border-left-width: 3px; gap: 0 5px; background: #12172b88; } body.tq .al-lan, body.tq .al-linha em { font-size: 11px; } body.tq .al-linha b { max-width: 70px; } body.tq .al-vida { height: 3px; }
+@media (prefers-reduced-motion: reduce) { .al-linha, .al-lan { animation: none !important; } }
+
+/* escalada: fôlego ao lado do corpo */
+.esc-roda { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(var(--musgo) var(--k, 100%), #12172baa 0); box-shadow: 0 0 0 2px #12172b; pointer-events: none; z-index: 12; } .esc-roda i { position: absolute; inset: 8px; border-radius: 50%; background: #12172b; } .esc-roda.pouco { background: conic-gradient(var(--brasa) var(--k, 100%), #12172baa 0); }
+.esc-ajuda { position: absolute; left: 50%; bottom: 23%; transform: translateX(-50%); background: #12172bd9; color: var(--papel); padding: 7px 14px; font: 400 18px var(--texto); white-space: nowrap; pointer-events: none; } body.tq .esc-ajuda { display: none; }
+
+/* marcador sobre cada aliado */
+.al-marca { position: absolute; left: 0; top: 0; pointer-events: none; display: grid; justify-items: center; gap: 2px; z-index: 11; } .al-marca b { font: 700 15px/1 var(--texto); color: #fff; background: #1c6b55e6; padding: 3px 8px; white-space: nowrap; } .al-marca i { width: 0; height: 0; border: 9px solid #0000; border-top: 12px solid #58d6b0; border-bottom: 0; filter: drop-shadow(0 2px 0 #0b0e1a); }
+.al-marca.longe { opacity: .7; } .al-marca.longe b { font-size: 13px; } .al-marca.perigo b { background: var(--brasa); } .al-marca.perigo i { border-top-color: var(--brasa); } body.tq .al-marca b { font-size: 12px; padding: 2px 6px; }

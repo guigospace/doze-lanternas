@@ -1,0 +1,14 @@
+/* travessia.css — medidor do corpo, avisos e véus da travessia */
+.trv-l { display: flex; align-items: center; gap: 12px; margin: 2px 0 7px; } .trv-l > b { flex: 0 0 128px; font-size: 18px; text-align: center; padding: 3px 6px; background: #0007; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trv-l > b.bom { background: var(--musgo); } .trv-l > b.mau { background: var(--brasa); } .trv-l > b.avisa { background: var(--ambar); color: #2a2018; }
+.trv-m { position: relative; flex: 1; height: 28px; background: linear-gradient(90deg, #1c4f86, #1a2440 32%, #1a2440 68%, #7a2417); overflow: hidden; }
+.trv-m i { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, #f0a63a, #e8381f); } .trv-m i.f { left: 0; transform-origin: 100% 50%; background: linear-gradient(270deg, #a8dcf4, #2c86ea); }
+.trv-m u { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--papel); } .trv-m span { position: absolute; top: 0; line-height: 28px; font-size: 16px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 4px #000; } .trv-m span.f { left: 9px; } .trv-m span.q { right: 9px; }
+.trv-m.perigo { animation: trv-pisca .4s infinite alternate; } @keyframes trv-pisca { to { box-shadow: 0 0 0 4px var(--papel); } }
+.trv-dica { left: 50%; top: 58px; transform: translateX(-50%); z-index: 15; max-width: 92vw; text-align: center; font-size: 22px; line-height: 1.3; padding: 6px 18px; background: #12172bd9; color: var(--papel); transition: opacity .25s; } .trv-dica:empty { opacity: 0; }
+.trv-veu { position: absolute; inset: 0; pointer-events: none; z-index: 5; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 42%, var(--c, #e8381f) 105%); }
+.trv-sol { position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0; background: radial-gradient(ellipse at 50% -10%, #fffbe0 0, #ffe07ab0 32%, #ffb03a40 70%, #ff8a2030); }
+.trv-preto { position: absolute; inset: 0; pointer-events: none; z-index: 6; opacity: 0; background: #0a0c16; }
+.tr.valendo.trv > p { display: none; }   /* correndo, só o medidor */
+@media (max-height: 540px) { .trv-dica { top: 8px; font-size: 17px; padding: 3px 12px; max-width: 74vw; } .trv-l > b { flex-basis: 104px; font-size: 15px; } .trv-m { height: 22px; } .trv-m span { line-height: 22px; font-size: 14px; } .tr.trv.valendo { width: min(560px, 60vw); padding: 4px 12px 7px; } .tr.trv.valendo h3 { font-size: 19px; } .tr.trv.valendo header .plc { font-size: 17px; } .tr.trv.valendo .melhora { display: none; } }
+body.tq .trv-dica { top: calc(96px + var(--st, 0px)); } body.tq .tr.trv.valendo { width: min(560px, 60vw); }

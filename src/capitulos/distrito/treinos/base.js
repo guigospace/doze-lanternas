@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { Voxels, mesh, PIXEL } from 'guigo-voxel-engine';
 import { laco } from '../../../core/minijogos/laco.js';
 import { escaparHTML, limitar, amortecer } from '../../../core/util.js';
+import { HABILIDADES } from '../../../dados/habilidades.js';
 import './treinos.css';
 const G = Math.PI / 180, COR = (c) => new THREE.Color('#' + c);
 /**
  * def: { titulo, regra (até 2 linhas; `tecla`), dur, armas?, montar(P) → { passo(dt, t), nota() } }.
  * Coordenadas locais do posto: +z = frente; a câmera olha para +z, logo a DIREITA da tela é −x.
+ * tarefa: { titulo, texto } troca o título e põe uma introdução acima da regra (o distrito usa; a Sala de Exibição não).
  */
-export async function palco(jogo, { cena, jogador, posto, nivel = 4, sinal = null }, def) {
+export async function palco(jogo, { cena, jogador, posto, nivel = 4, sinal = null, tarefa = null, hab = null }, def) {
+  const titulo = tarefa?.titulo ?? def.titulo, H = HABILIDADES[hab], selo = H ? `<span class="melhora">Melhora <b>${H.icone} ${H.nome}</b></span>` : '';
   const ator = jogador.ator, e = jogo.entrada, cam = jogo.camera, base = new THREE.Vector3(posto.x, posto.y ?? 0, posto.z), rot = posto.rot ?? 0;
   const antes = { controle: jogador.controle, semCamera: jogador.semCamera, pos: ator.pos.clone(), rot: ator.rot, congelado: ator.congelado, vel: ator.vel.clone(), ordem: ator.grupo.rotation.order,
     cp: cam.position.clone(), cq: cam.quaternion.clone(), fov: cam.fov, D: ator.p.config?.rightWeapon ?? null, E: ator.p.config?.leftWeapon ?? null, semTrava: e.semTrava, laco: ator.nomeLaco };
@@ -21,7 +24,7 @@ export async function palco(jogo, { cena, jogador, posto, nivel = 4, sinal = nul
   const el = (cls, html) => { const x = jogo.ui.el('div', { class: cls, html }); els.push(x); return x; };
   const t2h = (s) => escaparHTML(s).replace(/`([^`]+)`/g, '<span class="tecla">$1</span>');
   const P = {
-    jogo, ator, raiz, nivel, dif: limitar((nivel - 1) / 9, 0, 1), dur: def.dur, est: {}, mouse: { dx: 0, dy: 0 }, pose: null,
+    jogo, ator, raiz, nivel, cena, distrito: jogo.estado?.tributo?.distrito, dif: limitar((nivel - 1) / 9, 0, 1), dur: def.dur, est: {}, mouse: { dx: 0, dy: 0 }, pose: null,
     acaso: (a, b) => a + Math.random() * (b - a), de: (l) => l[Math.floor(Math.random() * l.length)],
     w: (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(raiz.matrixWorld),
     /** Malha de voxels: desenho(v) → adicionada a `pai`. */
@@ -71,8 +74,8 @@ export async function palco(jogo, { cena, jogador, posto, nivel = 4, sinal = nul
     ator.grupo.rotation.order = 'YXZ'; cena.add(raiz);
     ator.atualizar = function (dt, c) { visto = 0; relaxa(); Object.getPrototypeOf(ator).atualizar.call(ator, dt, c); P.pose?.(dt); };
     if ('armas' in def) P.armas(...[def.armas].flat());
-    const hud = el('tr', `<header><h3>${escaparHTML(def.titulo)}</h3><b></b></header><p><span${def.regraGp ? ` data-gp="${escaparHTML(t2h(def.regraGp))}"` : ''}${def.regraTq ? ` data-tq="${escaparHTML(def.regraTq)}"` : ''}>${t2h(def.regra)}</span> <span class="sai"><span class="tecla">Esc</span> desiste</span></p><div class="ex"></div><div class="barra"><i style="width:100%"></i></div>`);
-    pop = el('trpop', ''); plc = hud.querySelector('b'); ex = hud.querySelector('.ex'); const ba = hud.querySelector('.barra'), bi = ba.firstChild;
+    const hud = el('tr', `<header><h3>${escaparHTML(titulo)}</h3>${selo}<b class="plc"></b></header>${tarefa?.texto ? `<p class="intro">${escaparHTML(tarefa.texto)}</p>` : ''}<p><span${def.regraGp ? ` data-gp="${escaparHTML(t2h(def.regraGp))}"` : ''}${def.regraTq ? ` data-tq="${escaparHTML(def.regraTq)}"` : ''}>${t2h(def.regra)}</span> <span class="sai"><span class="tecla">Esc</span> desiste</span></p><div class="ex"></div><div class="barra"><i style="width:100%"></i></div>`);
+    pop = el('trpop', ''); plc = hud.querySelector('.plc'); ex = hud.querySelector('.ex'); const ba = hud.querySelector('.barra'), bi = ba.firstChild;
     P.por(0, 0); ator.pos.y = base.y; P.camera([1.4, 2, -3], [0, 1.1, 1.5]);
     const jogoT = def.montar(P); jogo._treino = P;   // _treino: só para testes
     let n = -1, ini = null; const bot = el('trcomeca', '<span class="tecla">Espaço</span> Começar');   // ninguém corre antes de ler
@@ -94,14 +97,14 @@ export async function palco(jogo, { cena, jogador, posto, nivel = 4, sinal = nul
     } else r = 'cancela';
     if (r === 'fim') {
       const frase = nota >= .9 ? 'Perfeito!' : nota >= .7 ? 'Muito bom!' : nota >= .45 ? 'Nada mal.' : nota >= .2 ? 'Dá para melhorar.' : 'Não foi dessa vez.';
-      pop.textContent = ''; const c = el('trnota folha', `<h3>${escaparHTML(def.titulo)}</h3><h2>0</h2><p>${frase}</p>`), h = c.querySelector('h2'); P.som(nota >= .45 ? 'sucesso' : 'erro');
+      pop.textContent = ''; const c = el('trnota folha', `<h3>${escaparHTML(titulo)}</h3><h2>0</h2><p>${frase}</p>${selo}`), h = c.querySelector('h2'); P.som(nota >= .45 ? 'sucesso' : 'erro');
       await laco(jogo, (dt, t) => { quadro(dt); h.textContent = Math.round(nota * 100 * Math.min(1, t / .7)); return t > 2.1 || (t > .9 && (P.aperta('Space') || P.aperta('KeyE') || P.aperta('Mouse0'))) || undefined; });
       return { nota };
     }
-    P.fala('Treino interrompido', false, 2); await laco(jogo, (dt, t) => { quadro(dt); return t > 1.4 || undefined; });   // o navegador só deixa prender o ponteiro de novo ~1,3 s depois do Esc
+    P.fala(tarefa ? 'Você parou no meio' : 'Treino interrompido', false, 2); await laco(jogo, (dt, t) => { quadro(dt); return t > 1.4 || undefined; });   // o navegador só deixa prender o ponteiro de novo ~1,3 s depois do Esc
     return { nota: 0, cancelado: true };
   } finally {
-    desmapear(); semToque(); ab.abort(); relaxa(); delete ator.atualizar; if (jogo._treino === P) delete jogo._treino;
+    desmapear(); semToque(); ab.abort(); relaxa(); try { P.aoSair?.(); } catch (x) { console.error(x); } delete ator.atualizar; if (jogo._treino === P) delete jogo._treino;
     for (const o of presos) { o.removeFromParent(); } raiz.removeFromParent(); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const x of els) x.remove();
     ator.soltar(); if (trocou) ator.vestir({ rightWeapon: antes.D, leftWeapon: antes.E }); ator.laco(antes.laco || 'Idle', 0);
     ator.congelado = antes.congelado; ator.grupo.rotation.order = antes.ordem; ator.grupo.rotation.set(0, antes.rot, 0); ator.pos.copy(antes.pos); ator.rot = antes.rot; ator.vel.copy(antes.vel); ator.noChao = true;

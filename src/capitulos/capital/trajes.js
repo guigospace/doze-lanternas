@@ -58,9 +58,9 @@ const COSTAS = { carisma: 'cauda', intimidacao: 'hastes', astucia: 'meia' };
 export function roupaDeGala(d, e) {
   registrar(d); const [a, b, c] = d.cores, esc = darkHex(b, .45);
   const base = {
-    carisma: { top: 'noble', topColor1: a, topColor2: c, bottom: 'pants', bottomColor1: b, bottomColor2: c, shoes: 'tallBoots', shoeColor: c, gloves: 'leather', gloveColor: c },
-    intimidacao: { top: 'armor', topColor1: '3A3D4C', topColor2: a, bottom: 'pants', bottomColor1: '1E2130', bottomColor2: a, shoes: 'metalBoots', shoeColor: '4A4E60', gloves: 'metal', gloveColor: '4A4E60' },
-    astucia: { top: 'mantle', topColor1: esc, topColor2: '1A1D2B', bottom: 'pants', bottomColor1: '1A1D2B', bottomColor2: esc, shoes: 'boots', shoeColor: '14161F', gloves: 'bracers', gloveColor: a },
+    carisma: { top: 'royalCoat', topColor1: a, topColor2: c, bottom: 'stripedPants', bottomColor1: b, bottomColor2: c, shoes: 'cuffedBoots', shoeColor: c, gloves: 'leather', gloveColor: c },
+    intimidacao: { top: 'armor', topColor1: '3A3D4C', topColor2: a, bottom: 'leatherPants', bottomColor1: '1E2130', bottomColor2: a, shoes: 'greaves', shoeColor: '4A4E60', gloves: 'spikedGauntlets', gloveColor: '4A4E60' },
+    astucia: { top: 'ninja', topColor1: esc, topColor2: a, bottom: 'hakama', bottomColor1: '1A1D2B', bottomColor2: a, shoes: 'boots', shoeColor: '14161F', gloves: 'bracers', gloveColor: a },
   }[e.tom];
   return { ...base, headwear: `gala${d.id}-${e.cabeca}`, headwearColor1: a, headwearColor2: c, accessories: [`gala${d.id}-${COSTAS[e.costas]}`], rightWeapon: null, leftWeapon: null };
 }

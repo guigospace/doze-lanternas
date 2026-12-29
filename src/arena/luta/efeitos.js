@@ -7,6 +7,7 @@ const CSS = `
 .lu-num.meu{color:#ff8d74}.lu-num.forte{font-size:26px;color:var(--ambar)}.lu-num.som{color:#a9d8cc;font-size:16px}
 .lu-sinal{position:fixed;left:0;top:0;text-align:center;font:700 15px/1.1 var(--texto);color:var(--papel);text-shadow:0 0 5px #0b0e1a,0 1px 0 #0b0e1a;pointer-events:none;white-space:nowrap}
 .lu-sinal b{display:block;font:700 26px/1 var(--titulo)}.lu-sinal .v{width:64px;height:5px;background:#0b0e1ab0;margin:3px auto 0}.lu-sinal .v i{display:block;height:100%;background:var(--brasa)}
+.lu-estudo{font-size:14px;font-weight:500;opacity:.82}
 .lu-sinal.medo b{color:#9fc4ff}.lu-sinal.alerta b{color:var(--ambar)}.lu-sinal.raiva b{color:var(--brasa)}.lu-sinal.amigo b{color:#7fd0b8}.lu-sinal.amigo .v i{background:var(--musgo)}
 .lu-mira{left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .12s}.lu-mira i{position:absolute;background:var(--papel);box-shadow:0 0 3px #0b0e1a}
 .lu-mira .c{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;background:conic-gradient(var(--ambar) var(--p,0%),#0b0e1a50 0);-webkit-mask:radial-gradient(circle,#0000 19px,#000 20px);mask:radial-gradient(circle,#0000 19px,#000 20px)}
@@ -86,7 +87,8 @@ export class Efeitos {
     for (let i = this.numeros.length - 1; i >= 0; i--) { const e = this.numeros[i]; e.t += dt; if (e.t > .85) { e.el.remove(); this.numeros.splice(i, 1); continue; } this.por(e.el, this.tela(e.x, e.y + e.t * .7, e.z)); e.el.style.opacity = Math.min(1, (0.85 - e.t) * 3); }
     for (const [c, x] of this.sinais) {
       if (this.jogo.tempo > x.fim || !c.vivo) { x.el.remove(); this.sinais.delete(c); continue; }
-      this.por(x.el, this.longe(c.pos, 45) ? null : this.tela(c.pos.x, c.pos.y + c.ator.altura + .25 + (c.voo || 0), c.pos.z), -4); if (x.barra) x.barra.style.width = c.vida / c.vidaMax * 100 + '%';
+      this.por(x.el, this.longe(c.pos, 45) ? null : this.tela(c.pos.x, c.pos.y + c.ator.altura + .25 + (c.voo || 0), c.pos.z), c.aliado ? -42 : -4);   // o balão do aliado fica acima do marcador dele
+      if (x.barra) x.barra.style.width = c.vida / c.vidaMax * 100 + '%';
     }
     this.dorT = Math.max(0, this.dorT - dt * 1.3); this.dorEl.style.opacity = this.dorT;
   }

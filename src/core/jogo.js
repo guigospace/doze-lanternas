@@ -5,39 +5,48 @@ import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Controle, AJUDA_CONTROLE } from './controle.js';
 import { Toque, AJUDA_TOQUE } from './toque.js';
+import { Atributos } from './atributos.js';
+import { instalarPonteiros } from './ponteiro.js';
 import { Eventos, suave } from './util.js';
 import { estadoNovo } from './estado.js';
 
 const CHAVE = 'doze-lanternas', MANUAL = CHAVE + '-salvo';
 // passagens que oferecem salvar: capítulo que acabou → próximo
-const PASSAGENS = { distrito: 'trem', trem: 'capital', entrevista: 'arena', arena: 'final', final: 'epilogo' };
-export const NOMES_CAP = { distrito: 'Capítulo 1: o distrito', trem: 'Capítulo 2: o trem', capital: 'Capítulo 3: a capital', entrevista: 'Capítulo 3: a entrevista', arena: 'Capítulo 4: a arena', final: 'Capítulo 5: a vitória', epilogo: 'Epílogo: a volta para casa' };
+const PASSAGENS = { distrito: 'trem', trem: 'capital', entrevista: 'exibicao', exibicao: 'arena', arena: 'final', final: 'epilogo' };
+export const NOMES_CAP = { distrito: 'Capítulo 1: o distrito', trem: 'Capítulo 2: o trem', capital: 'Capítulo 3: a capital', entrevista: 'Capítulo 3: a entrevista', exibicao: 'Capítulo 4: a Sala de Exibição', arena: 'Capítulo 5: a arena', final: 'Capítulo 6: a vitória', epilogo: 'Epílogo: a volta para casa' };
 const modulos = import.meta.glob('../capitulos/*/index.js');
 export class Jogo {
   constructor() {
-    const tela = document.getElementById('tela');
+    const tela = document.getElementById('tela'); instalarPonteiros();
     this.render = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
     this.render.shadowMap.enabled = true; this.render.shadowMap.type = THREE.PCFShadowMap;
     this.render.toneMapping = THREE.ACESFilmicToneMapping; this.render.toneMappingExposure = 1.05;
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.08, 600);
     this.entrada = new Entrada(tela); this.audio = new Audio(); this.ui = new UI(this); this.eventos = new Eventos(); this.entrada.controle = new Controle(this);
     this.estado = estadoNovo(); this.cap = null; this.anims = []; this.pausado = false; this.fps = 60; this.tempo = 0;
-    const op = JSON.parse(localStorage.getItem(CHAVE + '-opcoes') || '{}'); this.opcoes = { volume: .7, musica: .5, sensibilidade: 1, qualidade: 1, vibracao: 1, ...op }; this.aplicarOpcoes();
-    this.entrada.toque = new Toque(this);
+    const op = JSON.parse(localStorage.getItem(CHAVE + '-opcoes') || '{}'); this.opcoes = { volume: .7, musica: .5, sensibilidade: 1, qualidade: 1, vibracao: 1, ...op, prender: op.mouse3 ? op.prender : 0, mouse3: 1 }; this.aplicarOpcoes();
+    this.entrada.toque = new Toque(this); this.atributos = new Atributos(this);
     addEventListener('resize', () => this.redimensionar()); this.redimensionar();
     this.entrada.aoPerderPonteiro = () => this.pausar(true);
-    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.cap?.pausavel !== false && (this.pausado || !this.entrada.bloqueada)) this.pausar(!this.pausado); });
+    // outra janela na frente: só pausa quando o tempo está correndo contra o jogador
+    this.entrada.aoPerderFoco = () => { const e = this.entrada; if (!this.trocando && !this.atributos.aberto && (e.emJogo || e.emTreino || this.cap?.partida)) this.pausar(true); };
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.cap?.pausavel !== false && (this.pausado || !this.entrada.bloqueada)) { this.entrada.consumir('Escape'); this.pausar(!this.pausado); } });
     let ant = performance.now();
-    this.render.setAnimationLoop((t) => { const dt = Math.min(0.05, Math.max(0, (t - ant) / 1000)); this.fps += (1000 / Math.max(1, t - ant) - this.fps) * 0.05; ant = t; if (!this.manual) { this.passo(dt); this.desenhar(); } });
+    this.render.setAnimationLoop((t) => { const dt = Math.min(0.05, Math.max(0, (t - ant) / 1000)); this.fps += (1000 / Math.max(1, t - ant) - this.fps) * 0.05; ant = t; if (!this.manual) { const v = this.debug?.vel ?? 1; for (let i = 1; i < v; i++) this.passo(dt); this.passo(v < 1 ? dt * v : dt); this.desenhar(); this.debug?.quadro(dt); } });
   }
   passo(dt) {
-    try { this.entrada.controle.ler(dt); this.entrada.toque.ler(); } catch (e) { console.error(e); }
-    if (!this.pausado && !this.entrada.toque.empe && dt > 0) {
+    try { this.entrada.controle.ler(dt); this.entrada.toque.ler(); this.entrada.ler(dt); this.atributos.lembrar(dt); this.ponteiro(); } catch (e) { console.error(e); }
+    if (!this.pausado && !this.debug?.aberto && !this.atributos.aberto && !this.entrada.toque.empe && dt > 0) {
       this.tempo += dt;
       for (const a of [...this.anims]) { a.t += dt; const k = Math.min(1, a.t / a.dur); try { a.fn?.(a.ease(k), k); } catch (e) { console.error(e); a.t = a.dur; } if (a.t >= a.dur) { this.anims.splice(this.anims.indexOf(a), 1); a.ok(); } }
       try { this.cap?.atualizar?.(dt); } catch (e) { console.error(e); }
     }
     this.entrada.fimDoQuadro();
+  }
+  /** Qual ponteiro mostrar sobre o cenário (as regras estão em estilo.css). Refeito a cada quadro: nunca fica preso num estado antigo. */
+  ponteiro() {
+    const e = this.entrada, livre = !this.pausado && !this.atributos?.aberto && !e?.gp && !e?.tq, m = livre && !!e && (e.emJogo || e.emTreino);   // no treino a mira fica no centro: o ponteiro continua discreto
+    if (m !== this._cur) document.body.classList.toggle('cur-jogo', this._cur = m);
   }
   desenhar() { if (this.cap?.cena) this.render.render(this.cap.cena, this.camera); }
   /** Testes: avança a simulação sem esperar o relógio (e sem desenhar). */
@@ -57,7 +66,8 @@ export class Jogo {
     try {
       if (this.cap) await this.ui.cortina(true);
       try { this.cap?.sair?.(); } catch (e) { console.error(e); }
-      this.anims = []; this.cap = null; this.ui.limpar(); this.entrada.controle.extras = []; this.entrada.toque.usos = []; this.entrada.soltarTudo(); this.entrada.usarPonteiro(false); this.camera.fov = 58; this.camera.clearViewOffset(); this.camera.up.set(0, 1, 0); this.camera.updateProjectionMatrix();
+      delete this._treino;   // um treino largado no meio não pode impedir o próximo
+      this.anims = []; this.cap = null; this.atributos.fechar(); this.ui.limpar(); this.entrada.controle.extras = []; this.entrada.toque.usos = []; this.entrada.soltarTudo(); this.entrada.usarPonteiro(false); this.camera.fov = 58; this.camera.clearViewOffset(); this.camera.up.set(0, 1, 0); this.camera.updateProjectionMatrix();
       const m = modulos[`../capitulos/${nome}/index.js`]; if (!m) throw new Error(`capítulo inexistente: ${nome}`);
       this.estado.capitulo = nome; if (!['titulo', 'prologo', 'criador', 'derrota', 'final'].includes(nome)) this.salvar();
       if (pergunta && await this.telaDeSalvar(nome) === 'titulo') { nome = 'titulo'; this.estado.capitulo = nome; }
@@ -87,14 +97,14 @@ export class Jogo {
   salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(this.estado)); } catch { /* sem espaço ou bloqueado */ } }
   carregar() { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } }
   apagarSalvo() { localStorage.removeItem(CHAVE); }
-  aplicarOpcoes() { const o = this.opcoes; this.audio.definirVolume(o.volume); this.audio.definirMusica(o.musica); this.entrada.sensibilidade = o.sensibilidade; localStorage.setItem(CHAVE + '-opcoes', JSON.stringify(o)); if (this.camera) this.redimensionar(); }
+  aplicarOpcoes() { const o = this.opcoes; this.audio.definirVolume(o.volume); this.audio.definirMusica(o.musica); this.entrada.sensibilidade = o.sensibilidade; this.entrada.prender = !!o.prender; localStorage.setItem(CHAVE + '-opcoes', JSON.stringify(o)); if (this.camera) this.redimensionar(); }
   pausar(sim) {
     if (sim === this.pausado || !this.cap || this.cap.pausavel === false) return; this.pausado = sim;
     if (!sim) { this._pp?.remove(); this.entrada.liberar('pausa'); return; }
     this.entrada.bloquear('pausa'); const o = this.opcoes, tq = this.entrada.tq && this.entrada.toque;
     const f = (id, n, min, max) => `<label${id === 'sensibilidade' ? ' class="ctl"' : ''}>${n}<input type="range" data-o="${id}" min="${min}" max="${max}" step="0.05" value="${o[id]}"></label>`;
-    this._pp = this.ui.el('div', { id: 'pausa', class: 'interativo', html: `<div class="folha"><h2>Pausa</h2>${f('volume', 'Volume', 0, 1)}${f('musica', 'Música', 0, 1)}${f('sensibilidade', 'Sensibilidade', .2, 2.5)}${f('qualidade', 'Resolução', .5, 1)}${this.entrada.gp ? `<label>Vibração<input type="checkbox" data-o="vibracao" ${o.vibracao ? 'checked' : ''}></label><div class="gp-ajuda">${AJUDA_CONTROLE.map(([b, t]) => `<span class="tecla fixo"${/^[ABXY]$/.test(b) ? ` data-b="${b}"` : ''}>${b}</span><span>${t}</span>`).join('')}</div>` : ''}${tq ? `${navigator.vibrate ? `<label class="ctl">Vibração<input type="checkbox" data-o="vibracao" ${o.vibracao ? 'checked' : ''}></label>` : ''}<div class="tq-ajuda ctl">${AJUDA_TOQUE.map(([i, t]) => `<div>${i}<span>${t}</span></div>`).join('')}</div>` : ''}<button class="botao brasa" data-a="ok">Continuar</button>${tq ? '<button class="botao ctl" data-a="controles">Posicionar controles</button>' : ''}${tq?.podeTelaCheia ? `<button class="botao" data-a="cheia">${tq.emTelaCheia ? 'Sair da tela cheia' : 'Tela cheia'}</button>` : ''}<button class="botao" data-a="sair">Voltar ao título</button></div>` });
+    this._pp = this.ui.el('div', { id: 'pausa', class: 'interativo', html: `<div class="folha"><h2>Pausa</h2>${f('volume', 'Volume', 0, 1)}${f('musica', 'Música', 0, 1)}${f('sensibilidade', 'Sensibilidade', .2, 2.5)}${f('qualidade', 'Resolução', .5, 1)}${this.entrada.gp ? `<label>Vibração<input type="checkbox" data-o="vibracao" ${o.vibracao ? 'checked' : ''}></label><div class="gp-ajuda">${AJUDA_CONTROLE.map(([b, t]) => `<span class="tecla fixo"${/^[ABXY]$/.test(b) ? ` data-b="${b}"` : ''}>${b}</span><span>${t}</span>`).join('')}</div>` : ''}${tq ? `${navigator.vibrate ? `<label class="ctl">Vibração<input type="checkbox" data-o="vibracao" ${o.vibracao ? 'checked' : ''}></label>` : ''}<div class="tq-ajuda ctl">${AJUDA_TOQUE.map(([i, t]) => `<div>${i}<span>${t}</span></div>`).join('')}</div>` : ''}${!tq && !this.entrada.gp ? `<label>Prender o mouse na janela<input type="checkbox" data-o="prender" ${o.prender ? 'checked' : ''}></label><small class="nota">Ligado, a câmera gira sem limite, mas o navegador mostra um aviso cada vez que o mouse é preso.</small>` : ''}<button class="botao brasa" data-a="ok">Continuar</button>${this.atributos.pode ? '<button class="botao so-pc" data-a="atributos">Atributos</button>' : ''}${tq ? '<button class="botao ctl" data-a="controles">Posicionar controles</button>' : ''}${tq?.podeTelaCheia ? `<button class="botao" data-a="cheia">${tq.emTelaCheia ? 'Sair da tela cheia' : 'Tela cheia'}</button>` : ''}<button class="botao" data-a="sair">Voltar ao título</button></div>` });
     this._pp.oninput = (e) => { o[e.target.dataset.o] = e.target.type === 'checkbox' ? +e.target.checked : +e.target.value; this.aplicarOpcoes(); };
-    this._pp.onclick = (e) => { const a = e.target.dataset?.a; if (a === 'controles') return void this.entrada.toque.posicionar(); if (a === 'cheia') this.entrada.toque.telaCheia(); if (a) this.pausar(false); if (a === 'sair') this.irPara('titulo'); };
+    this._pp.onclick = (e) => { const a = e.target.dataset?.a; if (a === 'controles') return void this.entrada.toque.posicionar(); if (a === 'atributos') return void this.atributos.abrir(); if (a === 'cheia') this.entrada.toque.telaCheia(); if (a) this.pausar(false); if (a === 'sair') this.irPara('titulo'); };
   }
 }

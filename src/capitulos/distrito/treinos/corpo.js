@@ -1,42 +1,7 @@
-// corpo.js — força (peso em equilíbrio), agilidade (engenho de obstáculos), furtividade (olho-vigia), fôlego (tanque de pérolas).
+// corpo.js — agilidade (engenho de obstáculos), furtividade (olho-vigia), fôlego (tanque de pérolas).
 import * as THREE from 'three';
 import { limitar, amortecer } from '../../../core/util.js';
 const PI = Math.PI;
-
-export const forca = {
-  titulo: 'A canga', dur: 30, armas: null,
-  regra: 'Erga 4 cargas: `A` levanta o lado esquerdo e `D` o direito. Alterne sem pressa e não deixe a barra tombar.\nNo alto, continue alternando para manter a carga lá até a contagem acabar.',
-  regraGp: "Erga 4 cargas: `A` levanta o lado esquerdo e `D` o direito. Alterne sem pressa e não deixe a barra tombar.\nNo alto, continue alternando para manter a carga lá até a contagem acabar.", gp: { LB: 'KeyA', RB: 'KeyD' },
-  regraTq: 'Erga 4 cargas: cada botão levanta um lado. Alterne sem pressa e não deixe a barra tombar.\nNo alto, continue alternando para manter a carga lá até a contagem acabar.', tq: { botoes: [['KeyA', 'Esquerdo', 'g e'], ['KeyD', 'Direito', 'g']] },
-  montar(P) {
-    P.camera([0, 1.75, -4], [0, .72, 1]); P.por(0, 0);
-    const s = P.est; Object.assign(s, { h: 0, tilt: 0, vt: 0, feitos: 0, segura: 0, folga: 1, cai: 0, parcial: 0 }); const total = 4;
-    const barra = P.grupo([0, .5, .22]); P.vox((v) => v.box(-46, -1, -1, 46, 2, 2, (x) => (Math.abs(x) % 11 === 0 ? '6B4423' : 'A8743E')), { pai: barra, origin: 'none' });
-    let cestos = []; const carrega = () => {
-      cestos.forEach(P.tirar); const n = s.feitos + 1;
-      cestos = [-1, 1].map((l) => { const g = P.grupo([l * 1.02, 0, 0], barra); P.vox((v) => { v.line(0, 0, 0, -6, -12, 0, .6, .6, 'E2CB9D'); v.line(0, 0, 0, 6, -12, 0, .6, .6, 'E2CB9D'); v.box(-8, -16, -6, 8, -11, 6, (x, y) => ((x + y) & 1 ? 'A8743E' : '7A5026')); for (let i = 0; i < n * 2; i++) v.ellipsoid(-4 + (i % 3) * 4, -10 + Math.floor(i / 3) * 5, (i % 2) * 4 - 2, 3.5, 3.5, 3.5, (x, y, z) => ((x * 3 + y + z) & 3 ? '8A8F96' : 'AEB3B9')); }, { pai: g, origin: 'none' }); return g; });
-    }; carrega();
-    const ex = P.extra('<div class="med"><div class="z" style="left:30%;width:40%"></div><div class="a"></div><label>Inclinação</label></div><div class="med"><div class="n"></div><label>Altura</label></div>'), ag = ex.querySelector('.a'), al = ex.querySelector('.n');
-    const mostra = () => { barra.position.y = .52 + s.h * 1.28; barra.rotation.z = -s.tilt * .42; cestos.forEach((c) => { c.rotation.z = s.tilt * .42; }); ag.style.left = 50 + s.tilt * 50 + '%'; al.style.width = s.h * 100 + '%'; };
-    P.pose = () => { const k = s.h, ag2 = 1 - Math.min(1, k * 1.5), t = s.tilt; P.descer(ag2 * .2); P.osso('PernaD', -48 * ag2, 0, -8); P.osso('PernaE', -48 * ag2, 0, 8); P.osso('Tronco', 38 * ag2, 0, -t * 12); P.osso('Cabeca', -20 * ag2, 0, 0); const b = -40 - k * 128; P.osso('BracoD', b, 0, -22); P.osso('BracoE', b, 0, 22); P.osso('AntebracoD', -18, 0, 0); P.osso('AntebracoE', -18, 0, 0); };
-    let vento = 0, tv = 1.5, T = 0;
-    return {
-      espera: mostra,
-      passo(dt) {
-        T += dt; if (s.cai > 0) { s.cai -= dt; s.h = Math.max(0, s.h - dt * 3); s.tilt *= Math.exp(-5 * dt); s.vt = 0; mostra(); return; }
-        s.folga = Math.min(1, s.folga + dt * 3.6); if ((tv -= dt) <= 0) { tv = P.acaso(.8, 1.6); vento = P.acaso(-1, 1) * (.5 + P.dif * .7 + s.feitos * .12); }
-        for (const [c, l] of [['KeyA', -1], ['KeyD', 1]]) if (P.aperta(c) || P.aperta(l < 0 ? 'ArrowLeft' : 'ArrowRight')) {
-          const g = .35 + .65 * s.folga; if (s.folga < .45) P.som('dor', { vol: .3 }); s.folga = 0; s.h = Math.min(1, s.h + g * (.115 - s.feitos * .008)); s.vt -= l * (.62 + P.dif * .15); P.som('passo', { tom: .8 + s.h });
-        }                                                         // tilt > 0: o lado direito da tela está baixo
-        s.vt += (s.tilt * 1.1 + vento) * dt; s.vt *= Math.exp(-1.6 * dt); s.tilt += s.vt * dt; s.h = Math.max(0, s.h - dt * (.1 + s.feitos * .02 + P.dif * .05)); if (s.h <= 0) { s.tilt *= Math.exp(-4 * dt); s.vt *= .9; }
-        if (Math.abs(s.tilt) > .95) { P.erro('Tombou!', [Math.sign(-s.tilt) * 1, .4, .2]); P.som('explosao', { vol: .3 }); P.tremer(.14); s.cai = 1; s.segura = 0; mostra(); return; }
-        if (s.h > .8) { s.segura += dt * (Math.abs(s.tilt) < .4 ? 1 : .3); P.fala(s.segura < .5 ? 'Segure…' : s.segura < 1 ? 'Segure… 2' : 'Segure… 1', null, .1); if (s.segura >= 1.4) { s.feitos++; s.segura = 0; s.cai = .8; P.acerto(['Leve', 'Pesado', 'Brutal', 'Impossível'][s.feitos - 1] + '!', [0, 1.8, .2], .8 + s.feitos * .15); P.tremer(.08); if (s.feitos >= total) { mostra(); return true; } carrega(); } } else s.segura = Math.max(0, s.segura - dt);
-        s.parcial = s.h; mostra(); P.placar(`${s.feitos}/${total}`);
-      },
-      nota: () => (s.feitos + (s.feitos < total && s.cai <= 0 ? s.parcial * .4 : 0)) / total,
-    };
-  },
-};
 
 export const agilidade = {
   titulo: 'O engenho', dur: 29, armas: null,
@@ -91,7 +56,7 @@ export const furtividade = {
           s.ruido = limitar(s.ruido + (v > .1 ? (f?.c ? .62 + P.dif * .22 : .1) : -.75) * dt, 0, 1.01); P.ator.laco(v > .1 ? 'Walk' : 'Idle', .12, .8); s.passo = (s.passo || 0) + v * dt; if (s.passo > .5) { s.passo = 0; P.som('passo', { vol: f?.c ? 1.6 : .5, tom: f?.c ? 1.5 : .8 }); }
           if (s.ruido >= 1) { s.fase = 'vira'; s.t = .18; s.ruido = .55; P.som('rosnado', { vol: .4, tom: 2 }); P.fala('Ouviu…', false); }
           if (s.fase === 'olha' && v > .22) { pego(); s.fase = 'olha'; s.t = .6; }
-          s.melhor = Math.max(s.melhor, (s.z - Z0) / (Z1 - Z0)); if (s.z >= Z1) { s.voltas++; s.melhor = 0; P.acerto('Pino solto!', [0, 1, Z1 + .4], 1 + s.voltas * .1); P.ator.tocar('Interact'); if (s.voltas >= total) return true; s.volta = 2.6; s.fase = 'costas'; s.t = 3.2; s.ruido = 0; }
+          s.melhor = Math.max(s.melhor, (s.z - Z0) / (Z1 - Z0)); if (s.z >= Z1) { s.voltas++; s.melhor = 0; P.acerto('Pino solto!', [0, 1, Z1 + .4], 1 + s.voltas * .1); P.ator.tocar('PickUp'); if (s.voltas >= total) return true; s.volta = 2.6; s.fase = 'costas'; s.t = 3.2; s.ruido = 0; }
         }
         s.t -= dt; if (s.t <= 0) {
           if (s.fase === 'costas') { s.fase = 'aviso'; s.t = .62 - P.dif * .22; P.som('tique', { tom: .7 }); s.tic = s.t / 2; } else if (s.fase === 'aviso') { if (Math.random() < P.dif * .3) { s.fase = 'costas'; s.t = P.acaso(.5, 1.2); } else { s.fase = 'vira'; s.t = .2; } } else if (s.fase === 'vira') { s.fase = 'olha'; s.t = P.acaso(.8, 1.7); P.som('bloqueio', { vol: .4 }); } else { s.fase = 'costas'; s.t = P.acaso(1.3, 2.9) - P.dif * .5; }
@@ -104,33 +69,72 @@ export const furtividade = {
   },
 };
 
+/** Paredes e fundo do poço por distrito: [pedra, pedra escura, musgo, água]. */
+const POCO = { 4: ['7C8C86', '55665F', 'D8604B', 0x0f5566], 11: ['A9C8D8', '7FA3B8', 'E4F4FA', 0x1b5a80], 8: ['7A6A78', '564A58', '8E6BB0', 0x33306a] }, PADRAO = ['8A8172', '5E574E', '55704A', 0x0e4a58];
 export const folego = {
-  titulo: 'O tanque', dur: 34, armas: null,
-  regra: 'Nade com `WASD`, pegue pérolas e volte à superfície, onde elas contam e você respira.\nAs do fundo valem 3 pontos, as outras valem 1. Se o ar acabar, você desmaia e perde as que está levando.',
-  regraTq: 'Nade com a alavanca, pegue pérolas e volte à superfície, onde elas contam e você respira.\nAs do fundo valem 3 pontos, as outras valem 1. Se o ar acabar, você desmaia e perde as que está levando.', tq: { andar: true },
+  titulo: 'O mergulho', dur: 46, armas: null,
+  regra: 'Nade com `WASD`, pegue o que brilha e desvie das pedras. O que está mais fundo vale mais.\nVolte à tona antes de o ar acabar: só conta o que chegar lá em cima.',
+  regraTq: 'Nade com a alavanca, pegue o que brilha e desvie das pedras. O que está mais fundo vale mais.\nVolte à tona antes de o ar acabar: só conta o que chegar lá em cima.', tq: { andar: true },
   montar(P) {
-    const L = 2.1, H = 3.1, s = P.est; Object.assign(s, { x: 0, y: H - .35, vx: 0, vy: 0, ar: 1, leva: 0, pontos: 0, apaga: 0, perolas: [], peso: 0 }); const total = 18;
-    P.camera([0, 1.7, -5.7], [0, 1.25, 0]); const a = P.ator; a.congelado = true;
-    P.vox((v) => { const w = 44; for (const x of [-w - 2, w]) for (const z of [-13, 11]) v.box(x, 0, z, x + 2, 68, z + 2, '7A5026'); for (const y of [0, 66]) { v.box(-w - 2, y, -13, w + 2, y + 2, -11, 'A8743E'); v.box(-w - 2, y, 11, w + 2, y + 2, 13, 'A8743E'); } v.box(-w, 0, -11, w, 2, 11, (x, y, z) => ((x * 5 + z * 3) % 7 ? 'E2CB9D' : 'C9A877')); for (const [x, h] of [[-36, 16], [-20, 9], [30, 20], [14, 7]]) v.ellipsoid(x, 3, 5, 6, h / 2, 4, (q, y, z) => ((q + y + z) & 3 ? 'F0866A' : 'D8604B')); }, { size: .05, origin: 'none' });
-    P.bloco(4.4, H, .02, '2E8C9A', { op: .2, sombra: false, pos: [0, H / 2 + .05, -.58] }); P.bloco(4.4, H, .02, '1D5A70', { op: .72, sombra: false, pos: [0, H / 2 + .05, .58] }); const sup = P.bloco(4.4, .03, 1.16, 'BFE8EC', { op: .5, sombra: false, pos: [0, H + .05, 0] });
-    const lugares = [[-1.45, .4], [-.75, .35], [.1, .35], [.85, .4], [1.45, .45], [-1.2, 1.3], [.4, 1.25], [1.3, 1.6]];
-    const nasce = (i) => { const [x, y] = lugares[i], v = y < .6 ? 3 : 1, g = P.grupo([x, y, 0]); P.vox((o) => { o.ellipsoid(0, 0, 0, 5, 2, 4, 'B8A9C9'); if (v === 1) o.line(0, 0, 0, 0, -9, 0, .8, .8, '3D8F7C'); }, { pai: g, origin: 'none' }); const tampa = P.grupo([0, .04, .09], g); P.vox((o) => o.ellipsoid(0, 0, -4, 5, 2, 4, 'D9CCE6'), { pai: tampa, origin: 'none' }); P.bloco(.08, .08, .08, v === 3 ? 'FFD98A' : 'FFF6DC', { luz: true, pai: g, pos: [0, .07, 0] }); return { g, tampa, x, y, v, f: P.acaso(0, 6), viva: true, t: 0 }; };
-    lugares.forEach((_, i) => s.perolas.push(nasce(i)));
-    const ex = P.extra('<div class="med"><div class="n"></div><label>Ar</label></div>'), n = ex.querySelector('.n'); let bolha = 0, T = 0, ang = 0, lado = 1; const eul = new THREE.Euler(0, 0, 0, 'YXZ'), meio = new THREE.Vector3();
-    P.pose = () => { const k = Math.min(1, Math.hypot(s.vx, s.vy)), f = T * (4 + k * 5); P.osso('PernaD', Math.sin(f) * 30, 0, 0); P.osso('PernaE', -Math.sin(f) * 30, 0, 0); P.osso('BracoD', -90 - Math.cos(f * .5) * 70, 0, -20); P.osso('BracoE', -90 + Math.cos(f * .5) * 70, 0, 20); P.osso('AntebracoD', -12, 0, 0); P.osso('AntebracoE', -12, 0, 0); };
-    const corpo = (dt) => { const v = Math.hypot(s.vx, s.vy); if (Math.abs(s.vx) > .15) lado = Math.sign(s.vx); ang = amortecer(ang, lado, 9, dt); a.rot = P.rot0 + ang * 1.5; a.grupo.rotation.x = amortecer(a.grupo.rotation.x, v > .15 ? limitar(PI / 2 - Math.atan2(s.vy, Math.abs(s.vx) + .15), .1, 2.7) * .8 : .15, 7, dt); meio.set(0, .62, 0).applyEuler(eul.set(a.grupo.rotation.x, a.rot, 0)); a.pos.copy(P.w(s.x, s.y, 0)).sub(meio); /* gira pelo centro do corpo, não pelos pés */ };
+    // o poço cortado ao meio e visto de lado: tudo acontece no plano x/y e a câmera, sempre de frente, só sobe e desce. Não há parede da frente.
+    const BASE = -46, FUNDO = 12, X = 3.4, FOV = 32, total = 16, s = P.est, a = P.ator, cam = P.jogo.camera, [c1, c2, c3, agua] = POCO[P.distrito] || PADRAO; Object.assign(s, { x: 1.9, y: 0, vx: 0, vy: 0, ar: 1, leva: 0, pontos: 0, apaga: 0, itens: [], tonto: 0 }); a.congelado = true;
+    const poco = P.grupo([0, BASE, 0]), cx = (x, y, z, w, h, d, cor, o) => P.bloco(w, h, d, cor, { luz: true, sombra: false, pai: poco, pos: [x, y, z], ...o }), pedra = [], mar = new THREE.Color(agua), C = new THREE.Color();
+    /** Cor da pedra na profundidade: quanto mais fundo, mais escura e mais da cor da água. Acima da tona, a cor é a da pedra. */
+    const tom = (cor, y, k = 1) => { C.set('#' + cor); if (y < .3) C.lerp(mar, limitar(.22 - y / FUNDO * .4, .22, .62)); return C.multiplyScalar(limitar(1 + y / FUNDO * .5, .45, 1) * k); }, hex = (cor, y) => tom(cor, y).getHexString(), por = (x, y, z, w, h, d, cor, k) => pedra.push([x, y, z, w, h, d, tom(cor, y, k).clone()]), qual = () => { const r = Math.random(); return r < .035 ? c3 : r < .4 ? c2 : c1; };
+    for (let y = 1.32, i = 0; y > -FUNDO - 4.6; y -= .42, i++) {
+      const f = i & 1; if (y > -FUNDO - .6) for (let u = -X - .3; u < X + .5; u += .56) por(u + f * .28, y, 1.75 + P.acaso(0, .1), .565, .425, .5, Math.random() < .3 ? c2 : c1, P.acaso(.74, .84));   // parede de trás, lisa e sem musgo, para o mergulhador sobressair
+      for (const lado of [-1, 1]) { if (y > -FUNDO - .6) for (let j = 0; j < 2; j++) por(lado * (X + .3 + j * .56 + (j ? 0 : P.acaso(0, .08))), y, .4 + P.acaso(-.06, .06), .565, .425, 2.6, qual(), P.acaso(.88, 1.12)); for (let j = y > -FUNDO - .6 ? 2 : 0; j < 14; j++) por(lado * (X + .3 + j * .56), y, .5, .57, .43, 2.4, Math.random() < .07 ? c2 : '5A4636', P.acaso(.42, .52)); }   // corte: pedra e, atrás dela, terra
+      if (y <= -FUNDO - .6) for (let u = -X; u < X + .1; u += .56) por(u, y, .5, .57, .43, 2.4, '8A7350', P.acaso(.5, .6));
+    }
+    for (let u = -X; u <= X + .1; u += .4) for (let j = 0; j < 6; j++) por(u, -FUNDO - .5 + P.acaso(-.07, .1), -.6 + j * .45, .41, .5, .46, Math.random() < .1 ? c2 : 'E0C08A', P.acaso(1.05, 1.3));
+    for (const lado of [-1, 1]) por(lado * (X + .62), 1.66, .4, 1.5, .3, 2.9, c1, 1.15);
+    const ceu = cx(0, 4.2, 4, 26, 8, .1, 'BFE3EE'), brilho = cx(0, .3, -.1, X * 2, .05, .04, 'F2FFFB', { op: .85 }), tona = cx(0, .28, .5, X * 2, .03, 2.2, 'A9DDE0', { op: .35 }); ceu.material.fog = brilho.material.fog = false; cx(-2.9, -4, 1.3, .07, 12, .07, 'A8743E');
+    for (const [x, w] of [[-2.1, .5], [-.9, .28], [.7, .7], [2.2, .34]]) { const r = cx(x - .4, -3.5, 1.2, w, 7.8, .02, 'BFF2EA', { op: .1 }); r.material.blending = THREE.AdditiveBlending; r.rotation.z = .1; }
+    // pedras que saem das paredes, uma de cada lado: é preciso desviar
+    const pedras = []; for (let i = 0; i < 6; i++) { const lado = i % 2 ? 1 : -1, y = -2.3 - i * 1.6, w = P.acaso(1.9, 2.7), h = .56; pedras.push({ x: lado * (X - w / 2), y, w, h }); const n = Math.round(w / .42), l = w / n; for (let k = 0; k < n; k++) { const px = lado * (X - (k + .5) * l), fim = k === n - 1 ? .8 : 1; por(px, y - .06, .4, l * 1.01, (h - .1) * fim, 2.1, k & 1 ? c2 : c1, P.acaso(1.02, 1.2)); por(px, y + h / 2 - .06, .4, l * 1.01, .14, 2.16, c3, P.acaso(1.25, 1.5)); } }
+    // clarão suave atrás do mergulhador: ele nunca some contra a pedra
+    const halo = new THREE.Mesh(new THREE.RingGeometry(.01, 2.5, 32, 10), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })), hc = [], hp = halo.geometry.attributes.position; for (let i = 0; i < hp.count; i++) { const k = (1 - Math.min(1, Math.hypot(hp.getX(i), hp.getY(i)) / 2.5)) ** 2; hc.push(.07 * k, .15 * k, .15 * k); } halo.geometry.setAttribute('color', new THREE.Float32BufferAttribute(hc, 3)); halo.renderOrder = 1; poco.add(halo);
+    // tudo isso numa malha só, com as faces de baixo e dos lados mais escuras
+    const geo = new THREE.BoxGeometry(1, 1, 1), sombra = [.7, .7, 1.12, .5, .92, .92], cv = []; for (const k of sombra) for (let i = 0; i < 4; i++) cv.push(k, k, k); geo.setAttribute('color', new THREE.Float32BufferAttribute(cv, 3)); const matP = new THREE.MeshBasicMaterial({ vertexColors: true }), parede = new THREE.InstancedMesh(geo, matP, pedra.length), M4 = new THREE.Matrix4(); pedra.forEach(([x, y, z, w, h, d, cor], i) => { parede.setMatrixAt(i, M4.makeScale(w, h, d).setPosition(x, y, z)); parede.setColorAt(i, cor); }); parede.frustumCulled = false; poco.add(parede);
+    const alga = []; for (let i = 0; i < 9; i++) { const g = P.grupo([-3 + i * .75 + P.acaso(-.2, .2), -FUNDO - .3, P.acaso(.7, 1.3)], poco), n = 3 + i * 5 % 4; for (let k = 0; k < n; k++) { const b = P.bloco(.13, .36, .13, hex(i & 1 ? '6FBF7A' : '4E9A6A', -FUNDO + 3 + k), { luz: true, sombra: false, pai: g, pos: [0, .2 + k * .34, 0] }); alga.push({ b, k, f: i }); } }
+    const nasce = (y, v, lado) => { for (let t = 0; t < 60; t++) { const x = t < 30 ? lado * P.acaso(.3, X - .6) : P.acaso(-X + .6, X - .6); if (pedras.some((q) => Math.abs(q.y - y) < .8 && Math.abs(q.x - x) < q.w / 2 + .5) || s.itens.some((q) => Math.hypot(q.x - x, q.y - y) < .9)) continue; const g = P.grupo([x, y, 0], poco), k = v === 3 ? 1.35 : 1; P.bloco(.19 * k, .19 * k, .19 * k, v === 3 ? 'FFD27A' : 'FFF6DC', { luz: true, sombra: false, pai: g }).material.fog = false; P.bloco(.42 * k, .42 * k, .42 * k, v === 3 ? 'FFB84A' : 'E8F6E8', { luz: true, sombra: false, op: .28, pai: g }).material.fog = false; s.itens.push({ g, x, y, v, f: P.acaso(0, 6) }); return; } };
+    for (let i = 0; i < 6; i++) nasce(-2.2 - i * 1.05, 1, i % 2 ? -1 : 1); for (let i = 0; i < 6; i++) nasce(-8.9 - (i % 3) * 1.1, 3, i % 2 ? -1 : 1); s.pedras = pedras;
+    // dentro d'água, a neblina e o fundo são da água; tudo volta ao sair (a lente quem devolve é o palco)
+    const f = P.cena.fog, bg = P.cena.background, foto = f && { cor: f.color.clone(), near: f.near, far: f.far, density: f.density }, azul = new THREE.Color(agua), fundo = azul.clone(); P.cena.background = fundo; cam.fov = FOV; cam.updateProjectionMatrix();
+    const veu = P.el('tr-agua', ''), ex = P.extra(`<div class="tr-bolhas" role="img" aria-label="Ar">${'<i></i>'.repeat(8)}</div>`), bol = [...ex.querySelectorAll('i')]; P.aoSair = () => { halo.geometry.dispose(); halo.material.dispose(); parede.dispose(); geo.dispose(); matP.dispose(); if (f) { f.color.copy(foto.cor); if (foto.near !== undefined) { f.near = foto.near; f.far = foto.far; } if (foto.density !== undefined) f.density = foto.density; } P.cena.background = bg; };
+    let T = 0, bolha = 0, bate = 0, incl = .1, vira = 1, lado = 1, emb = .25, topo = 0, mede = 0; const eul = new THREE.Euler(0, 0, 0, 'YXZ'), meio = new THREE.Vector3(), tela = new THREE.Vector3();
+    P.pose = () => { const k = limitar(Math.hypot(s.vx, s.vy) / 2, .3, 1), w = T * (3 + k * 7); P.osso('PernaD', Math.sin(w) * 28 * k, 0, 0); P.osso('PernaE', -Math.sin(w) * 28 * k, 0, 0); if (k < .4) { P.osso('BracoD', -35 + Math.sin(T * 2) * 20, 0, 50); P.osso('BracoE', -35 - Math.sin(T * 2) * 20, 0, -50); } else { const b = (Math.sin(T * 4) + 1) / 2; P.osso('BracoD', -172 + b * 95, 0, 8 + b * 34); P.osso('BracoE', -172 + b * 95, 0, -8 - b * 34); } P.osso('Cabeca', -22 * k, 0, 0); };
+    const corpo = (dt) => {
+      const v = Math.hypot(s.vx, s.vy); if (Math.abs(s.vx) > .3) lado = Math.sign(s.vx); vira = amortecer(vira, lado, 9, dt); incl = amortecer(incl, v > .5 && s.apaga <= 0 ? PI / 2 - Math.atan2(s.vy, Math.abs(s.vx)) : .12, 7, dt);
+      a.rot = P.rot0 + PI - vira * 1.25; /* vira de perfil passando de frente para a câmera */ a.grupo.rotation.x = incl; meio.set(0, .8, 0).applyEuler(eul.set(incl, a.rot, 0)); a.pos.copy(P.w(s.x, BASE + s.y, 0)).sub(meio);
+      if ((mede -= dt) <= 0) { mede = .25; const q = ex.closest('.tr')?.getBoundingClientRect(); if (q?.height) { const alta = q.top + q.bottom < innerHeight; topo = alta ? limitar(q.bottom / innerHeight, 0, .5) : 0; emb = alta ? 0 : limitar(1 - q.top / innerHeight, 0, .5); } }   // o painel fica embaixo no computador e em cima no toque: o mergulhador fica no meio do que sobra
+      const alto = Math.max(6.8, (X * 2 + 1.2) / cam.aspect), D = alto / 2 / Math.tan(FOV * PI / 360), y = BASE + limitar(s.y + (topo - emb) * alto / 2, -FUNDO - .9 + alto * (.5 - emb), 2.3 - alto * (.5 - topo) - topo * .8); P.camera([0, y, -D], [0, y, 0], 7, dt);
+      const k = limitar(-s.y / FUNDO, 0, 1); fundo.copy(azul).multiplyScalar(1 - k * .5); if (f) { f.color.copy(fundo); if (f.near !== undefined) { f.near = D; f.far = D + 9; } else f.density = .008; }
+      tela.copy(P.w(s.x, BASE + s.y, 0)).project(cam); veu.style.setProperty('--mx', ((tela.x + 1) * 50).toFixed(1) + '%'); veu.style.setProperty('--my', ((1 - tela.y) * 50).toFixed(1) + '%');
+      halo.position.set(s.x, s.y, 1.25); halo.visible = s.y < -.8; for (const q of alga) q.b.position.x = Math.sin(T * 1.3 + q.k * .5 + q.f) * q.k * .07; brilho.position.y = .3 + Math.sin(T * 1.7) * .03; tona.position.y = brilho.position.y - .02; for (const q of s.itens) { q.g.position.y = q.y + Math.sin(T * 1.6 + q.f) * .06; q.g.rotation.y = T + q.f; } };
     P.rot0 = a.rot; corpo(.01);
     return {
       espera(dt) { T += dt; corpo(dt); },
       passo(dt, t) {
-        T += dt; sup.position.y = H + .05 + Math.sin(T * 2) * .02; const corr = Math.sin(t * .55) * (.25 + P.dif * .55), prof = 1 - s.y / H;
-        if (s.apaga > 0) { s.apaga -= dt; s.vx *= .95; s.vy = 1.1; } else { const d = P.jogo.entrada.direcao(true), ac = 6.5 - Math.min(2.6, s.leva * .22); s.vx += (-d.x * ac + corr) * dt; s.vy += (d.y * ac + (s.leva > 0 ? -.25 : .18)) * dt; }
-        s.vx *= Math.exp(-3 * dt); s.vy *= Math.exp(-3 * dt); s.x = limitar(s.x + s.vx * dt, -L + .7, L - .7); s.y = limitar(s.y + s.vy * dt, .4, H - .1);
-        const topo = s.y > H - .45; if (topo) { s.ar = Math.min(1, s.ar + dt * .85); if (s.leva && s.apaga <= 0) { s.pontos += s.leva; P.acerto(`+${s.leva}`, [s.x, H, -.3], 1 + s.leva * .04); P.som('coletar'); s.leva = 0; } } else if (s.apaga <= 0) s.ar -= dt * (.105 + P.dif * .035 + prof * .035);
-        if (s.ar <= 0 && s.apaga <= 0) { s.apaga = 2.4; s.ar = 0; P.erro(s.leva ? 'Apagou! Perdeu a colheita' : 'Apagou!'); s.leva = 0; } if (s.ar < .28 && !topo && Math.floor(t * 2.5) !== Math.floor((t - dt) * 2.5)) P.som('tique', { tom: .5, vol: 2 });
-        s.perolas.forEach((p, i) => { if (!p.viva) { if ((p.t -= dt) <= 0) s.perolas[i] = nasce(i); return; } p.f += dt * (1 + P.dif * .5); p.aberta = p.v === 1 || Math.sin(p.f) > -.35; p.tampa.rotation.x = amortecer(p.tampa.rotation.x, p.aberta ? .95 : 0, 12, dt); if (p.aberta && s.apaga <= 0 && Math.hypot(p.x - s.x, p.y - s.y) < .38) { p.viva = false; p.t = 9; s.leva += p.v; P.tirar(p.g); P.som('coletar', { tom: p.v === 3 ? 1.3 : 1 }); P.fala(`Leva ${s.leva}`, null, .5); P.fagulhas([p.x, p.y, 0], 'FFF6DC', 5, 1); } });
-        if ((bolha -= dt) <= 0 && !topo) { bolha = .3; P.fagulhas([s.x, s.y + .3, -.1], 'BFE8EC', 1, .6); }
-        corpo(dt); n.style.width = s.ar * 100 + '%'; n.style.background = s.ar < .28 ? 'var(--brasa)' : 'var(--musgo)'; P.placar(`${s.pontos}/${total}${s.leva ? ` (+${s.leva})` : ''}`); return s.pontos >= total;
+        T += dt; if (t > 2) ex.closest('.tr').classList.add('limpo'); const fundoJa = s.y < -.35, d = P.jogo.entrada.direcao(true), corr = Math.sin(T * .7) * (.15 + P.dif * .6) * (fundoJa ? 1 : 0), ac = 8.2 * (1 - Math.min(.25, s.leva * .02));
+        if (s.apaga > 0) { s.apaga -= dt; s.vy += (2.6 - s.vy) * Math.min(1, dt * 4); } else { s.vx += (-d.x * ac + corr) * dt; s.vy += (d.y * ac + (fundoJa ? .25 : 0)) * dt; s.vy *= Math.exp(-3 * dt); } s.vx *= Math.exp(-3 * dt);
+        const y0 = s.y, sx = Math.abs(Math.sin(incl)), rx = .3 + sx * .4, ry = .32 + (1 - sx) * .4; s.x = limitar(s.x + s.vx * dt, -X + rx, X - rx); s.y = limitar(s.y + s.vy * dt, -FUNDO + .35, 0); s.tonto = Math.max(0, s.tonto - dt);
+        for (const q of pedras) {   // encostou: sai pelo lado mais perto; se veio com força, perde um pouco de ar
+          const ox = q.w / 2 + rx - Math.abs(s.x - q.x), oy = q.h / 2 + ry - Math.abs(s.y - q.y); if (ox <= 0 || oy <= 0) continue; let forte; const px = q.x > 0 ? -1 : 1;
+          if (s.apaga > 0 || ox < oy) { forte = s.vx * px < -1.3; if (s.apaga > 0) s.x += px * Math.min(ox, 4 * dt); else s.x += px * ox; if (s.vx * px < 0) s.vx = 0; } else { const py = Math.sign(s.y - q.y) || 1; forte = s.vy * py < -1.3; s.y += py * oy; if (s.vy * py < 0) s.vy = 0; }
+          if (forte && !s.tonto && s.apaga <= 0) { s.tonto = 1.2; s.ar -= .04; P.tremer(.07); P.som('dano', { vol: .35 }); P.fala('Cuidado com a pedra!', false, .8); P.fagulhas([s.x, BASE + s.y, -.3], 'BFE8EC', 12, 1.4); }
+        }
+        if (!fundoJa) {
+          s.ar = Math.min(1, s.ar + dt * .75); if (s.leva && s.apaga <= 0) { s.pontos += s.leva; P.acerto(`+${s.leva}`, [s.x, BASE + .3, -.3], 1 + s.leva * .04); P.som('agua', { vol: .6 }); s.leva = 0; }
+        } else if (s.apaga <= 0) s.ar -= dt * (.05 + P.dif * .02 - s.y / FUNDO * .014);
+        if (y0 > -.35 && s.y <= -.35) { P.som('agua'); P.fagulhas([s.x, BASE + .3, -.2], 'DDF6F4', 14, 1.6); }
+        if (s.ar <= 0 && s.apaga <= 0) { s.apaga = 6; s.ar = 0; P.erro(s.leva > 1 ? 'O ar acabou! Você largou metade' : 'O ar acabou!'); s.leva = Math.floor(s.leva / 2); } if (s.apaga > 0 && s.y > -.3) s.apaga = Math.min(s.apaga, .4);
+        // o corpo avisa: o coração acelera e a vista escurece
+        const falta = limitar((.55 - s.ar) / .55, 0, 1); veu.style.setProperty('--fecha', (fundoJa ? Math.max(.12, falta) : falta * .5).toFixed(2)); if (fundoJa && (bate -= dt) <= 0) { bate = 1.05 - falta * .62; const v = .1 + falta * .3; P.jogo.audio.nota(62, .13, { f2: 42, vol: v }); P.jogo.audio.nota(54, .15, { f2: 36, vol: v * .8, em: .17 }); }
+        const n = Math.ceil(s.ar * 8 - .01); bol.forEach((b, i) => b.classList.toggle('foi', i >= n));
+        s.itens = s.itens.filter((q) => { if (s.apaga > 0 || Math.hypot(q.x - s.x, q.y - s.y) > .72) return true; s.leva += q.v; P.tirar(q.g); P.som('coletar', { tom: q.v === 3 ? 1.3 : 1 }); P.fagulhas([q.x, BASE + q.y, -.2], q.v === 3 ? 'FFD27A' : 'FFF6DC', 8, .9); return false; });
+        if (fundoJa && (bolha -= dt) <= 0) { bolha = P.acaso(.25, .6); const b = P.bloco(.08, .08, .08, 'DDF6F4', { luz: true, sombra: false, op: .7, pai: poco, pos: [s.x + P.acaso(-.15, .15), s.y + .3, -.3] }); (s.sobem ??= []).push(b); } if (s.sobem) s.sobem = s.sobem.filter((b) => { b.position.y += dt * 1.9; b.position.x += Math.sin(T * 7 + b.position.y * 3) * dt * .25; if (b.position.y < .2) return true; P.tirar(b); return false; });
+        corpo(dt); P.placar(`${s.pontos} de ${total}${s.leva ? ` (levando ${s.leva})` : ''}`); return s.pontos >= total;
       },
       nota: () => s.pontos / total,
     };

@@ -63,8 +63,8 @@ export class Obra {
     const k = nome + JSON.stringify(op) + f; if (!CACHE.has(k)) { const m = create(nome, op); CACHE.set(k, f === 1 ? m.geometry : null); if (f > 1) CACHE.set(k, niveis(nome, op, f)); }
     return this.geo(CACHE.get(k), x, y, z, rot, esc);
   }
-  col(x, z, w, d, { base = -50, topo = 50, rot = 0 } = {}) { if (!this.mundo) return null; const p = this.ponto(x, base, z), t = this.ponto(x, topo, z); return this.mundo.caixa(p.x, p.z, w, d, { base: p.y, topo: t.y, rot: this.rot + rot }); }
-  colC(x, z, r, { base = -50, topo = 50 } = {}) { if (!this.mundo) return null; const p = this.ponto(x, base, z), t = this.ponto(x, topo, z); return this.mundo.circulo(p.x, p.z, r, { base: p.y, topo: t.y }); }
+  col(x, z, w, d, { base = -1e3, topo = 1e3, rot = 0 } = {}) { if (!this.mundo) return null; const p = this.ponto(x, base, z), t = this.ponto(x, topo, z); return this.mundo.caixa(p.x, p.z, w, d, { base: p.y, topo: t.y, rot: this.rot + rot }); }
+  colC(x, z, r, { base = -1e3, topo = 1e3 } = {}) { if (!this.mundo) return null; const p = this.ponto(x, base, z), t = this.ponto(x, topo, z); return this.mundo.circulo(p.x, p.z, r, { base: p.y, topo: t.y }); }
   luz(x, y, z, cor = 0xffa040, forca = 14, dist = 10) { const p = this.ponto(x, y, z); this.luzes.push({ p, cor, forca, dist }); return this; }
   /** Peça que se mexe: constrói à parte e chama anima(malha, t, dt) a cada quadro. */
   viva(x, y, z, fn, anima, rot = 0, { sombra = true } = {}) {
@@ -102,7 +102,8 @@ export class MundoDistrito extends Mundo {
 export function terreno(cena, mundo, { cor, lado, perto = 26, longe = 84, sombra = true }) {
   const grupo = new THREE.Group();
   const faz = (c, dentro, R) => {
-    const b = novo(), n = Math.ceil(R / c), alt = (i, j) => { const x = (i + .5) * c, z = (j + .5) * c; return c === .5 ? mundo.alturaEm(x, z) : Math.max(Math.abs(x), Math.abs(z)) < perto ? mundo.alturaEm(x, z) - (dentro ? 1.2 : 0) : Math.round(mundo.f(x, z) * 2) / 2; };
+    const b = novo(), n = Math.ceil(R / c), alt = (i, j) => { const x = (i + .5) * c, z = (j + .5) * c; const grossa = (v) => (Math.floor(v / 2) + .5) * 2; if (c === .5) return Math.max(Math.abs(x), Math.abs(z)) < perto ? mundo.alturaEm(x, z) : Math.min(mundo.alturaEm(x, z), Math.round(mundo.f(grossa(x), grossa(z)) * 2) / 2);   // na emenda, a parede desce até a célula grossa
+      return Math.max(Math.abs(x), Math.abs(z)) < perto ? mundo.alturaEm(x, z) - (dentro ? 1.2 : 0) : Math.round(mundo.f(x, z) * 2) / 2; };
     const quad = (pts, nx, ny, nz, k) => { const i0 = b.P.length / 3; for (const p of pts) { b.P.push(...p); b.N.push(nx, ny, nz); b.C.push(k[0], k[1], k[2]); } b.I.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); };
     for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
       const x = (i + .5) * c, z = (j + .5) * c; if (dentro && Math.max(Math.abs(x), Math.abs(z)) < perto - c) continue;
@@ -154,6 +155,6 @@ export const CLIMAS = {
   polen: (cena, cor = 'FFF1B0') => new Particulas(cena, { n: 90, tam: .04, cor, nascer: (p) => { p.x = R() * 46 - 23; p.z = R() * 46 - 23; p.y = R() * 4; p.v = R(); }, mover(p, dt, t) { p.x += Math.sin(t * .4 + p.f) * .35 * dt; p.z += Math.cos(t * .33 + p.f) * .35 * dt; p.y += Math.sin(t * .7 + p.f) * .2 * dt; } }),
   brasas: (cena, pontos, cor = 'FF9A3A', n = 70) => new Particulas(cena, { n, tam: .05, cor, nascer: (p, ini) => { const q = pontos[Math.floor(R() * pontos.length)]; p.x = q.x + (R() - .5) * .5; p.z = q.z + (R() - .5) * .5; p.b = q.y; p.y = q.y + (ini ? R() * 3 : 0); p.v = .7 + R(); }, mover(p, dt, t) { p.y += p.v * dt; p.x += Math.sin(t * 2 + p.f) * .3 * dt; p.e = Math.max(.1, 1 - (p.y - p.b) / 3.4); if (p.y > p.b + 3.2) this.nascer(p); } }),
   fumaca: (cena, pontos, cor = 'B9B4AE', n = 60) => new Particulas(cena, { n, tam: .3, cor, opacidade: .45, nascer: (p, ini) => { const q = pontos[Math.floor(R() * pontos.length)]; p.x = q.x; p.z = q.z; p.b = q.y; p.y = q.y + (ini ? R() * 5 : 0); p.v = .7 + R() * .5; }, mover(p, dt, t) { p.y += p.v * dt; p.x += (.35 + Math.sin(t + p.f) * .2) * dt; p.e = .5 + (p.y - p.b) * .35; if (p.y > p.b + 5.5) this.nascer(p); } }),
-  nevoa: (cena, y = .4, cor = 'C9CFC0') => new Particulas(cena, { n: 34, tam: 1, cor, opacidade: .1, nascer: (p) => { p.x = R() * 50 - 25; p.z = R() * 50 - 25; p.y = y + R() * .8; p.e = 2 + R() * 4; p.v = .2 + R() * .4; }, mover(p, dt) { p.x += p.v * dt; if (p.x > 27) p.x = -27; } }),
+  nevoa: (cena, y = .4, cor = 'C9CFC0') => new Particulas(cena, { n: 44, tam: 1, cor, opacidade: .055, nascer: (p) => { p.x = R() * 50 - 25; p.z = R() * 50 - 25; p.y = y + R() * .8; p.e = 2 + R() * 4; p.v = .2 + R() * .4; }, mover(p, dt) { p.x += p.v * dt; if (p.x > 27) p.x = -27; } }),
 };
 export { noise, hash };

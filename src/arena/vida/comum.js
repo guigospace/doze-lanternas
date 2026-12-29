@@ -14,7 +14,7 @@ export function fatorVel(partida, nome, valor) {
   if (!c._fatores) { let base = c.multVel ?? 1; c._fatores = {}; Object.defineProperty(c, 'multVel', { configurable: true, get: () => Object.values(c._fatores).reduce((a, b) => a * b, base), set: (v) => { base = v; } }); }
   if (valor === 1) delete c._fatores[nome]; else c._fatores[nome] = valor;
 }
-/** Roda um minijogo do núcleo; levar dano de verdade cancela. tipo: ritmo|precisao|equilibrio|sequencia|pesca */
+/** Roda um minijogo do núcleo; levar dano de verdade cancela. tipo: ritmo|precisao|sequencia|pesca */
 export async function minijogo(partida, tipo, opcoes = {}) {
   const ab = new AbortController(), fora = partida.eventos.em('dano', ({ alvo, q, origem }) => { if (alvo.ehJogador && !origem?.continuo && q > 1) ab.abort(); });
   partida.ocupado = (partida.ocupado || 0) + 1;

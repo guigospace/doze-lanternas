@@ -12,10 +12,10 @@
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
     "@fontsource/grenze-gotisch": "^5.3.1",
-    "guigo-voxel-character-creator": "github:guigospace/guigo-voxel-character-creator",
-    "guigo-voxel-creature-creator": "github:guigospace/guigo-voxel-creature-creator",
+    "guigo-voxel-character-creator": "github:guigospace/guigo-voxel-character-creator#v0.3.1",
+    "guigo-voxel-creature-creator": "github:guigospace/guigo-voxel-creature-creator#v0.2.0",
     "guigo-voxel-engine": "github:guigospace/guigo-voxel-engine#v0.3.0",
-    "guigo-voxel-rig": "github:guigospace/guigo-voxel-rig#v0.3.1",
+    "guigo-voxel-rig": "github:guigospace/guigo-voxel-rig#v0.4.0",
     "three": "0.187.0"
   },
   "devDependencies": {

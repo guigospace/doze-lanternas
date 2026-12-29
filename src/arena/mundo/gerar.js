@@ -105,7 +105,7 @@ export function gerarArena({ semente, bioma } = {}) {
   const ocup = new Map(), chave = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4);
   const ocupar = (x, z, e) => { const k = chave(x, z); if (!ocup.has(k)) ocup.set(k, []); ocup.get(k).push({ x, z, e }); };
   const livre = (x, z, e) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of ocup.get(chave(x + a * 4, z + b * 4)) || []) if (Math.hypot(o.x - x, o.z - z) < o.e + e) return false; return true; };
-  const plano = (x, z) => { const k = celula(x, z), h = alt[k]; return Math.abs(alt[k + 1] - h) <= ANDA && Math.abs(alt[k - 1] - h) <= ANDA && Math.abs(alt[k + N] - h) <= ANDA && Math.abs(alt[k - N] - h) <= ANDA; };
+  const plano = (x, z) => { const k = celula(x, z), h = alt[k]; for (const q of [N + 1, N - 1, 1 - N, -N - 1]) if (h - alt[k + q] > ANDA + 1) return false; return Math.abs(alt[k + 1] - h) <= ANDA && Math.abs(alt[k - 1] - h) <= ANDA && Math.abs(alt[k + N] - h) <= ANDA && Math.abs(alt[k - N] - h) <= ANDA; };
   const foraMarcos = (x, z, f = 0) => !marcos.some((m) => Math.hypot(m.x - x, m.z - z) < m.raio + f) && !predios.some((p) => Math.abs(p.x - x) < 5.6 + f && Math.abs(p.z - z) < 5.6 + f);
   const bom = (x, z, e, f = 0) => { const k = celula(x, z); return k >= 0 && alcance[k] && seco(k) && !gelo[k] && plano(x, z) && foraMarcos(x, z, f) && livre(x, z, e); };
   // ---- plantas e pedras grandes

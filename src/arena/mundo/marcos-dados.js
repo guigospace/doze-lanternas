@@ -7,7 +7,7 @@ export const MARCOS = {
   arvoreGigante: { nome: 'Árvore Avó', raio: 9, biomas: ['floresta', 'pantano', 'ilhas', 'ruinas'], caixas: [[0, 4.6]], col: [['c', 0, 0, 2.6, 0, 20], ...anel(6, 3.6, .7, 1.4, .3)] },
   ossada: { nome: 'Ossada do Colosso', raio: 10, biomas: ['deserto', 'gelo', 'pantano'], caixas: [[0, 0]], col: [...faixa(6, (k) => ['c', -2.6, -5 + k * 2, .32, 0, 3.4]), ...faixa(6, (k) => ['c', 2.6, -5 + k * 2, .32, 0, 3.4]), ['q', 0, 8, 2.6, 3, 0, 2.2]] },
   estufa: { nome: 'Estufa Quebrada', raio: 9, biomas: ['ruinas', 'floresta', 'gelo'], caixas: [[0, -3.4], [1.2, 3]], abrigo: [0, 0, 4], col: [['q', -3.5, 0, .3, 12, 0, 3], ['q', 3.5, 0, .3, 12, 0, 3], ['q', -2.3, 6, 2.4, .3, 0, 3], ['q', 2.3, 6, 2.4, .3, 0, 3], ['q', -2.3, -6, 2.4, .3, 0, 3], ['q', 2.3, -6, 2.4, .3, 0, 3], ['q', -1.7, 0, 1, 7, 0, .8]] },
-  ponte: { nome: 'Ponte Sem Rumo', raio: 11, gira: false, biomas: ['floresta', 'pantano', 'ilhas', 'ruinas'], caixas: [[0, 0, 1.6]],
+  ponte: { nome: 'Ponte Sem Rumo', raio: 11, gira: false, biomas: ['floresta', 'pantano', 'ilhas', 'ruinas'], caixas: [[0, 1.05, 1.6]],   // encostada na mureta, para sobrar passagem
     // fosso com água sob a ponte
     terreno: (m, por) => { for (let x = -11; x <= 11; x++) for (let z = -11; z <= 11; z++) if (Math.hypot(x, z) < 11.5) { const d = Math.abs(x); if (d < 7) por(m.x + x + .5, m.z + z + .5, Math.max(-m.y - 1.2, -(7 - d) * .4)); } },
     col: [...faixa(4, (k) => ['q', -8.75 + k * .9, 0, 1, 3.2, -4, .4 * (k + 1)]), ...faixa(4, (k) => ['q', 8.75 - k * .9, 0, 1, 3.2, -4, .4 * (k + 1)]), ['q', 0, 0, 11.4, 3.2, .9, 1.6], ['q', 0, -1.75, 11.4, .3, .9, 2.5], ['q', 0, 1.75, 11.4, .3, .9, 2.5]] },

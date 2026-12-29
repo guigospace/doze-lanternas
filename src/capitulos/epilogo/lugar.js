@@ -25,9 +25,11 @@ function folha(foto, nome, linha, cor, tipo) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, transparent: tipo === 'velho', alphaTest: .4 });
 }
 
-/** Vila pronta. op: { aceso, tipo: 'festa'|'velho', linha } */
-export async function montar(jogo, d, { aceso = true, tipo = 'festa', linha = '' } = {}) {
-  const e = jogo.estado, def = (await CENARIOS[`../distrito/cenarios/d${String(d.id).padStart(2, '0')}.js`]()).default, r = sorteador(e.semente + 'volta' + tipo), noite = tipo === 'velho';
+/** Ficha do cenário do distrito (céu, clima, praça…). */
+export const cenario = async (d) => (await CENARIOS[`../distrito/cenarios/d${String(d.id).padStart(2, '0')}.js`]()).default;
+/** Vila pronta. op: { aceso, tipo: 'festa'|'velho', linha, cartazes } */
+export async function montar(jogo, d, { aceso = true, tipo = 'festa', linha = '', cartazes = true } = {}) {
+  const e = jogo.estado, def = await cenario(d), r = sorteador(e.semente + 'volta' + tipo), noite = tipo === 'velho';
   const cena = new THREE.Scene(), mundo = new MundoDistrito(def.mundo), luz = iluminar(cena, def.ceu), limpar = [];
   terreno(cena, mundo, def.terreno); const agua = def.agua ? aguaVoxel(cena, def.mundo.agua, def.agua.cor, def.agua) : null;
   const obra = new Obra(cena, mundo), festa = obra.festa = new Obra(cena, null, { bloco: 0 }); def.construir(obra, { cena });
@@ -41,7 +43,7 @@ export async function montar(jogo, d, { aceso = true, tipo = 'festa', linha = ''
   const livre = (X, Z, q) => { const y = mundo.chaoEm(X, Z, pr.y + .6); return Math.abs(y - pr.y) < .8 && [...mundo.perto(X, Z, q)].every((c) => !(c.topo > y + .4 && c.base < y + 1.5 && mundo.dentro(c, X, Z, q))); };
   const poeCartaz = (x, z, rot, mat, w = 1) => { const [X, , Z] = W(x, 0, z), y = mundo.chaoEm(X, Z, pr.y + .6), R = pr.rot + rot; obra.em(X, Z, R, () => { obra.cx(0, 0, -.06, .1, 1.9 * w, .1, MADE, { col: true }); obra.cx(0, .55, -.03, 1.06 * w, 1.42 * w, .05, MADE); }, y); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.36 * w), mat); m.position.set(X, y + .55 + .71 * w, Z).addScaledVector(new THREE.Vector3(Math.sin(R), 0, Math.cos(R)), .012); m.rotation.y = R; m.receiveShadow = true; cena.add(m); limpar.push(m.geometry); return new THREE.Vector3(X, y, Z); };
   const t = e.tributo, mat = folha(retrato(t.config, d.cores[0]), t.nome, linha, d.cores[0], tipo); limpar.push(mat, mat.map); let n = 0;
-  for (const [x, z, rot] of [[-4.6, 1.2, .35], [4.4, 1.4, -.35], [-6.6, 4, 1.1], [6.8, 4.6, -1.1], [-6.2, 9, 1.2], [6.2, 9, -1.2], [-3.4, 13, .4], [3.6, 13.4, -.4], [-3, 18, .4], [3, 19, -.4], [-3.4, 24, .4], [3.4, 25, -.4]]) { const [X, , Z] = W(x, 0, z); if (n < 9 && livre(X, Z, .8)) { poeCartaz(x, z, rot, mat); n++; } }
+  for (const [x, z, rot] of [[-4.6, 1.2, .35], [4.4, 1.4, -.35], [-6.6, 4, 1.1], [6.8, 4.6, -1.1], [-6.2, 9, 1.2], [6.2, 9, -1.2], [-3.4, 13, .4], [3.6, 13.4, -.4], [-3, 18, .4], [3, 19, -.4], [-3.4, 24, .4], [3.4, 25, -.4]]) { const [X, , Z] = W(x, 0, z); if (cartazes && n < 9 && livre(X, Z, .8)) { poeCartaz(x, z, rot, mat); n++; } }
   let luto = null; if (!noite) for (const [x, z, rot] of [[-7.6, 6.6, 1.3], [7.6, 7, -1.3], [-5.4, 10.6, .9], [5.4, 11, -.9], [-4.2, 3.2, 1], [4.2, 3.4, -1], [0, 11, 0]]) { const [X, , Z] = W(x, 0, z), p = e.elenco.find((q) => q.distrito === t.distrito && !q.ehJogador); if (!livre(X, Z, .7) && x) continue; const m = folha(retrato(p.config, '55505C'), p.nome, 'Vigília 41', '55505C', 'luto'); limpar.push(m, m.map); luto = poeCartaz(x, z, rot, m, .7); luto.rot = pr.rot + rot; break; }
   obra.finalizar(); festa.finalizar(); if (noite) for (const m of festa.malhas) m.visible = false;
   const lampadas = Array.from({ length: 3 }, (_, i) => { const l = new THREE.PointLight(0xffb060, noite ? 18 : 0, 13, 1.5); l.position.set(...W([0, -4, 4][i], 3.2, [3, 6, 6][i])); cena.add(l); return l; });

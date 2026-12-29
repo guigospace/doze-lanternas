@@ -10,7 +10,7 @@ import { mix } from 'guigo-voxel-engine';
 import { Obra } from '../distrito/obra.js';
 import * as P from '../distrito/pecas.js';
 import { familia, lanternaDeMao, segurarE } from './gente.js';
-const CHAO = { deserto: 'D8B27A', porto: '6A6A70', montanha: '7E8A72', ilhas: 'E8D09A', cidade: '8A7A80', pantano: '5B6B3A', jardim: '7FA65A', cidadealta: '9A6A50', terracos: '8FA04A', estepe: 'B0A062', gelo: 'E4EEF4', caverna: '4B4468' };
+export const CHAO = { deserto: 'D8B27A', porto: '6A6A70', montanha: '7E8A72', ilhas: 'E8D09A', cidade: '8A7A80', pantano: '5B6B3A', jardim: '7FA65A', cidadealta: '9A6A50', terracos: '8FA04A', estepe: 'B0A062', gelo: 'E4EEF4', caverna: '4B4468' };
 export async function casa(ctx) {
   const { jogo, d, t, P: par, dest, corte, fora } = ctx, aliado = dest.tipo === 'aliado', cena = new THREE.Scene(), mundo = new Mundo({ limites: { minX: -6.5, maxX: 6.5, minZ: 1, maxZ: 13 } }), fam = familia(d, par), atores = [];
   const luz = iluminar(cena, { cor: 0xffa070, intensidade: 1.5, ceu: 0x7a78b0, chao: 0x5a4438, ambiente: 1.25, direcao: [-9, 6, 5], area: 16, fundo: 0x4a4470, neblina: [18, 62] }), ob = new Obra(cena, mundo), base = CHAO[d.bioma];
@@ -38,7 +38,7 @@ export async function casa(ctx) {
     await corte.falar('Mãe', 'Eu sei quem você é. Pode falar daí mesmo.', { ator: mae }); if (fora()) return; await corte.falar(t.nome, `Eu trouxe a lanterna de ${par.nome}. Achei que devia ficar com vocês.`, { ator: j }); if (fora()) return;
     corte.camera({ pos: [-1.5, 1.65, frente + 2.9], alvo: [.1, 1.25, frente + .5] }, { pos: [-1.1, 1.6, frente + 2.4], alvo: [.05, 1.3, frente + .5] }, 9); await corte.falar('Mãe', 'Vocês chegaram a conversar lá dentro?', { ator: mae }); if (fora()) return; await corte.falar(t.nome, 'Pouco. Eu devia ter procurado mais.', { ator: j }); if (fora()) return;
     await corte.falar('Mãe', ['Devia. Mas pelo menos você veio.', `A capital só mandou uma carta. Não tive o direito nem de ${genero(par, 'enterrá-lo', 'enterrá-la')}.`], { ator: mae, expressao: 'sad' }); if (fora()) return;
-    corte.camera({ pos: [2.3, 1.6, frente + 3.2], alvo: [0, 1.1, frente + 1] }, { pos: [2.4, 1.7, frente + 3.6], alvo: [0, 1.1, frente + 1] }, 4); j.tocar('Interact'); mae.tocar('Interact'); await corte.esperar(1); lan.removeFromParent(); const mm = mae.grupo.getObjectByName('AntebracoD') ?? mae.grupo; mm.add(lan); lan.position.set(0, -.62, .05); await corte.esperar(1.2); mae.grupo.visible = false; await girarPorta(-1.7, 0, 1.8); jogo.audio.tocar('martelo', { vol: .4 }); await corte.esperar(1.4); if (fora()) return;
+    corte.camera({ pos: [2.3, 1.6, frente + 3.2], alvo: [0, 1.1, frente + 1] }, { pos: [2.4, 1.7, frente + 3.6], alvo: [0, 1.1, frente + 1] }, 4); j.tocar('PickUp'); mae.tocar('PickUp'); await corte.esperar(1); lan.removeFromParent(); const mm = mae.grupo.getObjectByName('AntebracoD') ?? mae.grupo; mm.add(lan); lan.position.set(0, -.62, .05); await corte.esperar(1.2); mae.grupo.visible = false; await girarPorta(-1.7, 0, 1.8); jogo.audio.tocar('martelo', { vol: .4 }); await corte.esperar(1.4); if (fora()) return;
     for (const m of acesas.malhas) m.visible = true; jogo.audio.nota(520, 1.4, { onda: 'triangle', vol: .12 }); await corte.animar(1.5, (k) => { lp.intensity = 5 + 9 * k; }); await corte.camera({ pos: [2.4, 1.7, frente + 3.6], alvo: [0, 1.1, frente + 1] }, { pos: [3.6, 3.4, frente + 9], alvo: [0, 1.6, 0] }, 5.5); corte.pulou = false; corte.acabar();
   }
   async function jantar() {

@@ -2,8 +2,9 @@
 import { RECEITAS, item } from '../../dados/itens.js';
 import { limitar, amortecer } from '../../core/util.js';
 import { objeto } from '../vida/objetos.js';
-import { minijogo, canal, trabalho, d2, hab, fatorVel, frenteDe, sumir, Cubos, conheceVeneno, chaoLivre } from '../vida/comum.js';
-import { laco } from '../../core/minijogos/index.js';
+import { minijogo, canal, trabalho, d2, hab, fatorVel, sumir, Cubos, conheceVeneno, chaoLivre } from '../vida/comum.js';
+import { lareira, sensacaoCom, ritmoDoCalor } from '../vida/calor.js';
+import { laco, PEIXES, sortearPeixe } from '../../core/minijogos/index.js';
 import * as THREE from 'three';
 export async function instalar(partida) {
   const { jogo, mundo, eventos } = partida, r = partida.r, j = () => partida.jogador, inv = () => partida.modulos.inventario, H = (h) => hab(partida, h);
@@ -34,18 +35,28 @@ export async function instalar(partida) {
     const p = j().pos, roupa = inv()?.entrada('roupa'), iso = 6 + (roupa ? item(roupa.id).isolamento * (.8 + (roupa.q ?? .5) * .4) : 0), T = (mundo.temperaturaEm?.(p, partida.hora) ?? 18) + (partida.modulos.perigos?.tempExtra?.(p) || 0), agua = mundo.aguaEm(p.x, p.z), ab = abrigado();
     if (agua > .45) S.molhado = Math.min(1, S.molhado + dt * .5); else if (mundo.clima === 'chuva' && !ab) S.molhado = Math.min(1, S.molhado + dt * .025);
     let fogo = 0; for (const f of partida.fogos) if (f.calor > 0) { const d = d2(f.pos, p); if (d < f.raio) fogo = Math.max(fogo, f.calor * (1 - d / f.raio * .6)); } if (S.tocha) fogo = Math.max(fogo, 9);
+    const lar = lareira(partida.fogos, (q) => d2(q, p));
     S.molhado = Math.max(0, S.molhado - dt * (.01 + fogo * .005 + (T > 24 ? .015 : 0)));
-    const s = S.sensacao = amortecer(S.sensacao, T + iso * (T < 20 ? .4 : .12) + fogo + (ab ? 5 : 0) - S.molhado * 12 * (T < 24 ? 1 : .6), .8, dt); S.temFogo = fogo > 4;
-    if (s < 13) mais('calor', -Math.min(.75, (13 - s) * .032) * (1 - H('tempera') * .5) * dt); else mais('calor', (s > 18 ? 2.2 : 1) * dt);
+    const s = S.sensacao = amortecer(S.sensacao, sensacaoCom(T + iso * (T < 20 ? .4 : .12) + fogo + (ab ? 5 : 0) - S.molhado * 12 * (T < 24 ? 1 : .6), lar), .8, dt); S.temFogo = lar > 0;
+    mais('calor', ritmoDoCalor(s, lar, H('tempera')) * dt);
     S.quente = s > 31 ? Math.min(1, (s - 31) / 14) : 0;
   }
   // ---- fogo ----
   const lenhaMax = 260;
+  /** Lugar firme para montar: na frente, se couber; senão, ao redor, no mesmo piso (serve no alto do farol, perto da beirada e entre os baús). */
+  function lugar() {
+    const a = j().ator, y0 = a.pos.y; let agua = false;
+    for (const folga of [.35, 1]) for (const g of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) for (const d of [1.6, 1.15]) {
+      const x = a.pos.x + Math.sin(a.rot + g) * d, z = a.pos.z + Math.cos(a.rot + g) * d, y = mundo.chaoEm(x, z, y0 + .3); if (mundo.aguaEm(x, z) > .05 && y < mundo.alturaEm(x, z) + mundo.aguaEm(x, z) + .1) { agua = true; continue; }
+      if (Math.abs(y - y0) > folga || [[.35, 0], [-.35, 0], [0, .35], [0, -.35]].some(([k, l]) => Math.abs(mundo.chaoEm(x + k, z + l, y0 + .3) - y) > folga) || [...mundo.perto(x, z)].some((c) => c.topo > y + .25 && c.base < y + 1 && mundo.dentro(c, x, z, .3))) continue; return { x, y, z };
+    }
+    jogo.ui.aviso(agua ? 'Na água não dá' : 'Não há espaço aqui. Chegue um pouco para o lado', 'ruim', 3); return null;
+  }
   S.montar = async (id, q = .5) => {
-    const p = frenteDe(partida, 1.7); if (mundo.aguaEm(p.x, p.z) > .05) { jogo.ui.aviso('Na água não dá', 'ruim', 2); return false; }
+    const p = lugar(); if (!p) return false;
     if (id === 'abrigo') { const x = await canal(partida, { texto: 'Erguendo o abrigo', dur: 4 }); if (!x.fim) return false; const m = objeto('abrigo'); m.position.set(p.x, p.y, p.z); m.rotation.y = j().ator.rot + Math.PI; partida.cena.add(m); const a = { pos: p, malha: m, q }; abrigos.push(a); add({ pos: p, raio: 2.2, texto: 'Descansar no abrigo', acao: () => dormir(a) }); eventos.emitir('montou', { id, pos: p }); return true; }
     const m = objeto('fogueira'); m.position.set(p.x, p.y, p.z); partida.cena.add(m); const f = { pos: p, raio: 6, calor: 0, lenha: 0, malha: m, q, t: 0 }; partida.fogos.push(f);
-    f.ponto = add({ pos: p, raio: 2.1, texto: () => (f.lenha > 0 ? `Fogueira (${Math.ceil(f.lenha)} s de lenha)` : 'Acender a fogueira'), acao: () => (f.lenha > 0 ? menuFogo(f) : acender(f)) }); setTimeout(() => { if (!partida.terminada && !partida.ocupado) acender(f); }, 60); return true;
+    f.ponto = add({ pos: p, raio: 2.1, texto: () => (f.lenha > 0 ? `Fogueira (${Math.ceil(f.lenha)} s de lenha)` : 'Fogueira apagada'), acao: () => menuFogo(f) }); setTimeout(() => { if (!partida.terminada && !partida.ocupado) acender(f); }, 60); return true;
   };
   async function acender(f) {
     const chuva = mundo.clima === 'chuva' || mundo.clima === 'neve', tocha = !!S.tocha; const dif = limitar(.3 + (chuva ? .4 : 0) + S.molhado * .15 - (tocha ? .3 : 0) - H('oficio') * .2 - H('tempera') * .1, .05, 1);
@@ -54,12 +65,14 @@ export async function instalar(partida) {
     f.lenha = 70 + qualidade * 90; f.calor = 24; jogo.audio.tocar('fogo'); jogo.ui.aviso('Fogo aceso. Outros tributos podem ver a fumaça', 'bom'); eventos.emitir('fogo', { pos: f.pos });
   }
   S.acender = acender;
+  /** Fogueira apagada volta para a bolsa. */
+  function recolher(f) { if (f.lenha > 0) return; const i = partida.fogos.indexOf(f); if (i < 0) return; partida.fogos.splice(i, 1); partida.interacoes.remover(f.ponto); sumir(f.malha); jogo.audio.tocar('coletar'); inv().dar('fogueira', 1, { q: f.q }); jogo.ui.aviso('Você guardou a fogueira na bolsa', 'bom', 3); }
   function menuFogo(f) {
-    const ops = [['Pôr lenha (1 madeira)', !!inv().contar('madeira') && f.lenha < lenhaMax, () => { inv().remover('madeira', 1); f.lenha = Math.min(lenhaMax, f.lenha + 45); jogo.audio.tocar('fogo'); }]];
-    for (const rec of RECEITAS) if (rec.perto === 'fogueira' && inv().conhece(rec.faz)) { const ok = inv().podeFazer(rec).mat; if (ok || ['carneAssada', 'cantilLimpo'].includes(rec.faz)) ops.push([`${item(rec.faz).icone} ${item(rec.faz).nome}`, ok, () => inv().fabricar(rec)]); }
-    ops.push(['Abafar o fogo', true, () => { f.lenha = 0; f.calor = 0; jogo.ui.aviso('Você apagou o fogo', '', 2); }], ['Deixar queimar', true, () => {}]);
+    const ops = f.lenha <= 0 ? [['Acender', true, () => acender(f)], ['Guardar na bolsa', true, () => recolher(f)], ['Deixar aqui', true, () => {}]] : [['Pôr lenha (1 madeira)', !!inv().contar('madeira') && f.lenha < lenhaMax, () => { inv().remover('madeira', 1); f.lenha = Math.min(lenhaMax, f.lenha + 45); jogo.audio.tocar('fogo'); }]];
+    if (f.lenha > 0) for (const rec of RECEITAS) if (rec.perto === 'fogueira' && inv().conhece(rec.faz)) { const ok = inv().podeFazer(rec).mat; if (ok || ['carneAssada', 'cantilLimpo'].includes(rec.faz)) ops.push([`${item(rec.faz).icone} ${item(rec.faz).nome}`, ok, () => inv().fabricar(rec)]); }
+    if (f.lenha > 0) ops.push(['Apagar o fogo', true, () => { f.lenha = 0; f.calor = 0; jogo.ui.aviso('Você apagou o fogo. Agora dá para guardar a fogueira', '', 3); }], ['Deixar queimar', true, () => {}]);
     return new Promise((ok) => {
-      const p = jogo.ui.painel(`<h3>Fogueira</h3>${ops.map((o, i) => `<button data-i="${i}" ${o[1] ? '' : 'disabled'}>${i + 1}. ${o[0]}</button>`).join('')}`, { classe: 'folha vd-menu', estilo: '' }); let feito = false;
+      const p = jogo.ui.painel(`<h3>${f.lenha > 0 ? 'Fogueira' : 'Fogueira apagada'}</h3>${ops.map((o, i) => `<button data-i="${i}" ${o[1] ? '' : 'disabled'}>${i + 1}. ${o[0]}</button>`).join('')}`, { classe: 'folha vd-menu', estilo: '' }); let feito = false;
       const fim = (i) => { if (feito) return; feito = true; removeEventListener('keydown', k); fora(); p.fechar(); ok(); if (ops[i]?.[1]) Promise.resolve().then(ops[i][2]); }, k = (e) => { if (e.code === 'Escape' || e.code === 'Tab') return fim(-1); const i = +e.key - 1; if (ops[i]?.[1]) { jogo.entrada.consumir(e.code); fim(i); } };
       const fora = eventos.em('dano', ({ alvo, origem }) => { if (alvo.ehJogador && !origem?.continuo) fim(-1); }); addEventListener('keydown', k); p.el.addEventListener('click', (e) => { const i = e.target.dataset?.i; if (i !== undefined) fim(+i); });
     });
@@ -100,11 +113,19 @@ export async function instalar(partida) {
   // ---- pesca: só onde a água borbulha ----
   const R = (mundo.raio || 60) * .92; for (let i = 0, n = 0; i < 900 && n < 9; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * R, x = Math.sin(a) * q, z = Math.cos(a) * q; if (mundo.aguaEm(x, z) < .25) continue; let seco = false; for (let k = 0; k < 8; k++) if (mundo.aguaEm(x + Math.sin(k * .785) * 2.2, z + Math.cos(k * .785) * 2.2) < .1) seco = true; if (!seco || pontos.some((p) => p.peixe && d2(p.pos, { x, z }) < 14)) continue; n++;
     const nivel = mundo.alturaEm(x, z) + mundo.aguaEm(x, z), m = objeto('bolhas'); m.position.set(x, nivel + .03, z); m.castShadow = false; partida.cena.add(m); const pt = add({ pos: { x, y: nivel, z }, raio: 3, quando: () => pt.peixe > 0, texto: () => (inv()?.arma === 'lanca' ? 'Fisgar com a lança' : 'Pescar com linha de fibra'), acao: () => pescar(pt) }); pt.peixe = 3; pt.malha = m; }
+  // a fisgada: som, respingo e o nome do peixe; a linha já sai na mão (só a primeira pesca da partida espera o "Começar", para dar tempo de ler)
+  let jaPescou = false;
+  const fisgada = async (pt) => {
+    pt.tipo = sortearPeixe(); jogo.audio.tocar('agua', { vol: 1.6, tom: 1.2 }); jogo.audio.tocar('bom', { tom: 1.3 });
+    for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = .5 + Math.random(); fumaca.emitir({ x: pt.pos.x, y: pt.pos.y + .1, z: pt.pos.z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 2 + Math.random() * 1.6, g: 7, vida: .7, tam: .13, cor: 0xcfe8ec }); }
+    return (await canal(partida, { texto: `Mordeu! ${PEIXES[pt.tipo].nome}`, dur: .8, passo: (t, dt, el) => { el.classList.add('ok'); el.style.fontSize = '24px'; } })).fim;
+  };
   async function pescar(pt) {
     const lanca = inv()?.arma === 'lanca'; if (!lanca && !inv().contar('fibra') && !inv().contar('corda')) return jogo.ui.aviso('Falta linha: leve fibra, corda ou uma lança', 'ruim', 3);
-    if (!lanca) { const e = await canal(partida, { texto: 'Esperando morder…', dur: 2 + Math.random() * 3 }); if (!e.fim) return; }
-    const { qualidade: q, cancelado } = lanca ? await trabalho(partida, 'Pescando com a lança', 2.6, 'hastes', { base: .45 }) : await minijogo(partida, 'pesca', { dif: .45 - H('folego') * .2 }); if (cancelado) return; pt.peixe--; pt.malha.visible = pt.peixe > 0; if (pt.peixe <= 0) pt.volta = 150;
-    if (q < .3) { if (!lanca && inv().contar('fibra')) inv().remover('fibra', 1); return jogo.ui.aviso('O peixe fugiu', 'ruim', 2); } ganha('peixe', q > .85 ? 2 : 1);
+    if (!lanca) { const e = await canal(partida, { texto: 'Esperando morder…', dur: 2 + Math.random() * 3 }); if (!e.fim) return; if (!await fisgada(pt)) return; }
+    const { qualidade: q, cancelado } = lanca ? await trabalho(partida, 'Pescando com a lança', 2.6, 'hastes', { base: .45 }) : await minijogo(partida, 'pesca', { titulo: 'Mordeu!', peixe: pt.tipo, dif: .45 - H('folego') * .2, direto: jaPescou }); if (!lanca && !cancelado) jaPescou = true; if (cancelado) return; pt.peixe--; pt.malha.visible = pt.peixe > 0; if (pt.peixe <= 0) pt.volta = 150;
+    if (q < .3) { if (!lanca && inv().contar('fibra')) { inv().remover('fibra', 1); return jogo.ui.aviso('O peixe fugiu e levou 1 fibra', 'ruim', 2.5); } return jogo.ui.aviso('O peixe fugiu', 'ruim', 2); }
+    ganha('peixe', q > .85 ? 2 : 1); if (q > .85) jogo.ui.aviso(lanca ? 'Golpe certeiro: dois peixes' : 'Mão firme: vieram dois peixes', 'bom', 2.5);
   }
   // ---- esfola ----
   eventos.em('morte', ({ quem }) => { if (!quem.ehCriatura) return; let feito = false; const ave = quem.ator?.p?.type === 'bird' || /ave|corvo|gralha|abutre|bird/i.test(quem.ficha?.id || quem.nome || '');

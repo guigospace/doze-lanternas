@@ -1,0 +1,6 @@
+/* medidor de força de "Rachar lenha": fica ao lado da tora (posição em pixels dada por lenha.js) */
+.lnh { left: 0; top: 0; width: 0; height: 0; z-index: 12; } .lnh > div { position: absolute; left: 0; bottom: 0; width: 44px; height: var(--h, 250px); background: #12172bd9; border: 3px solid #12172b; box-shadow: 0 0 0 2px #f4e4c4aa; }
+.lnh i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, #f0a63a, #ffd98a); } .lnh u { position: absolute; left: -8px; right: -8px; background: #5fae6e66; border: 3px solid #9be3a4; box-shadow: 0 0 0 1px #12172b; box-sizing: border-box; }
+.lnh.passou i { background: linear-gradient(0deg, #d8432b, #ff8a5c); } .lnh.boa i { background: linear-gradient(0deg, #3f8f55, #9be3a4); } .lnh.cansada i { background: linear-gradient(0deg, #5d6485, #a9b0cc); }
+.lnh b, .lnh small { position: absolute; left: 22px; transform: translateX(-50%); white-space: nowrap; text-shadow: 0 2px 0 #12172b, 0 0 8px #12172b, 0 0 8px #12172b; } .lnh b { top: calc(-1 * var(--h, 250px) - 40px); font: 700 23px var(--titulo); color: #f4e4c4; } .lnh small { top: 10px; font: 700 16px var(--texto); color: #f4e4c4; } .lnh.cansada small { color: #ff8a72; }
+body.tq .lnh b { font-size: 18px; top: calc(-1 * var(--h, 250px) - 30px); } body.tq .lnh > div { width: 34px; } body.tq .lnh b, body.tq .lnh small { left: 17px; }

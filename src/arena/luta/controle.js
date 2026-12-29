@@ -12,6 +12,8 @@ export class Controle {
   get livre() { return this.j.controle && this.c.vivo && !this.jogo.entrada.bloqueada; }
   atualizar(dt, dtCorpo) {
     const { c, j, jogo } = this, e = jogo.entrada, a = c.ator, cam = j.cam, luta = this.partida.fase === 'jogo'; let vel = 0, dx = 0, dz = 0, girar = true;
+    if (c.escala) return this.escalando(dt, dtCorpo); if (this.roda) this.roda.style.display = 'none';
+    e.semBorda = !!this.travado;   /* com alvo travado quem gira a câmera é a trava, não a borda da tela */
     this.recarga = Math.max(0, this.recarga - dt); this.tSeq = Math.max(0, this.tSeq - dt); if (!this.tSeq && !c.golpe) this.passo = 0;
     const emCena = !j.controle; const ef = c.efeitos, tonto = ef.atordoado > 0 && !(c.esquivando > 0);
     if (this.livre) {
@@ -29,10 +31,32 @@ export class Controle {
       if (this.travado) this.travar(dt, corre, vel > .05 && girar); else if (this.mirando && !c.golpe) a.rot = girarPara(a.rot, cam.giro, 16, dt); else if (c.bloqueando) a.rot = girarPara(a.rot, this.ladoDaGuarda(cam.giro), 16, dt);
       this.vira = j.acompanhar(dt, vel > .05, !this.travado && !this.mirando && !c.bloqueando && !c.golpe && !(c.esquivando > 0) && !c.nadando && !tonto);
     } else if (!emCena) { this.vira = false; j.giroParado = cam.giro; this.soltarMira(); if (c.bloqueando) this.api.golpes.bloquear(c, false); c.correndo = false; }
+    if (this.livre && luta && (dx || dz) && !c.golpe && !c.bloqueando && !this.mirando && !this.exausto && !this.partida.ocupado) {
+      const S = this.partida.escalada; if (this.agachado) { if (S.descer(c, dx, dz)) { this.agachado = false; return this.escalando(dt, dtCorpo); } }   // agachado na beirada: desce agarrado
+      else { const no = a.noChao ? .2 : .04; this.tParede = this.empurra(dx, dz) ? (this.tParede || 0) + dt : 0; if (this.tParede > no) { this.tParede = 0; if (S.comecar(c, dx, dz)) { this.travado = null; return this.escalando(dt, dtCorpo); } } }
+    } else this.tParede = 0;
     if (c.golpe && !c.golpe.feito) girar = false; j.agachado = c.agachado = this.agachado && !c.nadando;
     if (!emCena) this.andar(dx, dz, vel, dt, girar);
     const guarda = j.controle; j.controle = false; j.atualizar(dtCorpo); j.controle = guarda; this.nado(dt); this.mira(dt);
     c.escondido = this.agachado && (this.partida.mundo.cobertura?.(c.pos) || 0) > .5;
+  }
+  /** Está empurrando uma parede de frente? */
+  empurra(dx, dz) { const p = this.c.pos, h = this.partida.escalada.sonda(p.x, p.y + .75, p.z, dx, dz, .62); return !!h && !h.dentro && !h.s.liso && -(h.n.x * dx + h.n.z * dz) > .8; }
+  /** Agarrado: W sobe, S desce, A e D vão para os lados, Espaço dá um impulso (com S, salta para trás), C larga. */
+  escalando(dt, dtCorpo) {
+    const { c, j, jogo } = this, e = jogo.entrada, S = this.partida.escalada, d = this.livre ? e.direcao() : { x: 0, y: 0 }, E = c.escala, f = this.livre ? e.forca : 1; this.vira = false; this.soltarMira(); this.travado = null; j.segue = false; j.giroParado = j.cam.giro; this.agachado = c.agachado = j.agachado = false; c.correndo = j.correndo = false; c.escondido = false;
+    if (this.livre && !E.monta) {
+      if (e.pressionou('KeyC') || e.pressionou('ControlLeft') || e.pressionou('KeyQ')) { S.soltar(c); jogo.audio.tocar('passo', { vol: .6 }); }
+      else if (e.pressionou('Space')) { if (d.y < -.4) { const n = E.n; if (c.gastarFolego(7)) { S.soltar(c, { x: n.x * 5, y: 4.6, z: n.z * 5 }); c.ator.rot = Math.atan2(n.x, n.z); jogo.audio.tocar('pulo'); } } else if (S.impulso(c, d.x, d.y)) jogo.audio.tocar('pulo', { vol: .7 }); else if (c.folego < 7) jogo.audio.tocar('erro', { vol: .5 }); }
+    }
+    if (c.escala) S.atualizar(c, dt, d.x * f, d.y * f); if (c.folego <= 1) this.exausto = true; if (c.escala?.desceu && c.escala.t < .9) j.cam.giro = girarPara(j.cam.giro, c.ator.rot, 6, dt);   // desceu pela beirada: a câmera passa para fora do paredão
+    const guarda = j.controle; j.controle = false; j.atualizar(dtCorpo); j.controle = guarda; if (!c.escala) this.nado(dt); this.mira(dt); this.pintarRoda();
+  }
+  /** Fôlego em volta de uma mão, ao lado do corpo, e os comandos nas primeiras escaladas. */
+  pintarRoda() {
+    const { c, jogo } = this; if (!this.roda) { this.roda = jogo.ui.el('div', { class: 'esc-roda', html: '<i></i>' }); this.ajuda = null; this.subidas = 0; }
+    const on = !!c.escala && !this.partida.semHud, p = on && this.api.fx.tela(c.pos.x, c.pos.y + 1.5, c.pos.z), k = c.folego / c.folegoMax; this.roda.style.display = p ? '' : 'none'; if (p) { this.roda.style.left = p[0] + 46 + 'px'; this.roda.style.top = p[1] - 18 + 'px'; this.roda.style.setProperty('--k', k * 100 + '%'); this.roda.classList.toggle('pouco', k < .28); }
+    if (on && !this.ajuda && this.subidas < 3 && !c.escala.monta && c.escala.t > .3) { this.subidas++; this.ajuda = jogo.ui.el('div', { class: 'esc-ajuda', html: '<span class="tecla">Espaço</span> Impulso <span class="tecla">C</span> Soltar' }); } if (!on && this.ajuda) { this.ajuda.remove(); this.ajuda = null; }
   }
   andar(dx, dz, vel, dt, girar) {
     const { c } = this, a = c.ator, anda = vel > .05; if (c.nadando) { a.laco(this.temClipe('Nadar'), .25, anda ? 1.1 : .55); if (anda) { a.rot = girarPara(a.rot, Math.atan2(dx, dz), 6, dt); c.pos.x += dx * vel * dt; c.pos.z += dz * vel * dt; } return; }

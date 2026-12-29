@@ -1,0 +1,8 @@
+/* encarada.css — o painel do duelo (usa o #ent-perf da entrevista) */
+:root #ent-perf canvas.enc { height: auto; aspect-ratio: 1140 / 350; cursor: pointer; touch-action: none; }
+#ent-perf .enc-placar { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 18px; font-weight: 700; line-height: 1; } #ent-perf .enc-placar .barra { flex: 1; height: 14px; margin: 0; background: #6b7390; } #ent-perf .enc-placar .barra i { transition: width .25s; border-right: 5px solid var(--papel); }
+#ent-perf.enc-vale { padding-top: 12px; } #ent-perf.enc-vale h2, #ent-perf.enc-vale p { display: none; }
+.enc-palpebra { inset: 0; z-index: 19; overflow: hidden; pointer-events: none; } .enc-palpebra::before, .enc-palpebra::after { content: ''; position: absolute; left: 0; right: 0; height: 51%; background: #07090f; } .enc-palpebra::before { top: 0; transform: translateY(-100%); } .enc-palpebra::after { bottom: 0; transform: translateY(100%); }
+.enc-palpebra.pisca::before { animation: enc-cima .42s; } .enc-palpebra.pisca::after { animation: enc-baixo .42s; }
+@keyframes enc-cima { 0%, 100% { transform: translateY(-100%); } 35%, 60% { transform: none; } } @keyframes enc-baixo { 0%, 100% { transform: translateY(100%); } 35%, 60% { transform: none; } }
+@media (max-height: 540px) { :root #ent-perf canvas.enc { height: auto; } #ent-perf .enc-placar { font-size: 15px; margin-top: 5px; } #ent-perf .enc-placar .barra { height: 10px; } }

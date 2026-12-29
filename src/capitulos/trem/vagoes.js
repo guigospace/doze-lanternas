@@ -79,7 +79,7 @@ export function montarTrem(cena, mundo) {
   const malhas = [0, 1, 2].map(casco); malhas.push(mobiliaA(), mobiliaB(), mobiliaC(), locomotiva()); malhas[4].position.z = PASSO; malhas[5].position.z = PASSO * 2; cena.add(...malhas);
   const cx = (x0, z0, x1, z1, i, topo = 900) => mundo.caixa((x0 + x1) / 40, (z0 + z1) / 40 + i * PASSO, (x1 - x0) / 20, (z1 - z0) / 20, { base: 0, topo });
   for (let i = 0; i < 3; i++) for (const z of [0, COMP]) for (const s of [-1, 1]) if (!(i === 0 && z === 0)) mundo.caixa(s * 1.5, i * PASSO + z, 1.6, .12);
-  for (const z of [COMP + .5, PASSO + COMP + .5]) for (const s of [-1, 1]) mundo.caixa(s * 1.5, z, 1.4, 1);
+  for (const z of [COMP + .5, PASSO + COMP + .5]) for (const s of [-1, 1]) mundo.caixa(s * 1.5, z, 1.7, 1);
   cx(-42, 9, -21, 51, 0); cx(-42, 61, -21, 103, 0); cx(26, 30, 42, 74, 0, .45); cx(26, 150, 42, 216, 0, .45); cx(-42, 140, -26, 190, 0, .45); cx(30, 92, 42, 124, 0, .8); cx(-42, 206, -28, 240, 0, 1.5);
   for (const s of [-1, 1]) for (const z of [36, 92, 148]) if (!(s > 0 && z === 148)) cx(s * 31 - 11, z - 22, s * 31 + 11, z + 22, 1, .75); cx(18, 178, 42, 256, 1, 1); cx(-42, 188, -28, 240, 1, 1.7);
   for (const [s, a, b] of [[-1, 4, 40], [1, 4, 40], [-1, 62, 96], [1, 104, 140], [-1, 206, 254], [1, 216, 254]]) cx(s < 0 ? -42 : 30, a, s < 0 ? -30 : 42, b, 2);

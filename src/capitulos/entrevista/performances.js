@@ -1,10 +1,9 @@
-// performances.js — a entrega da resposta: um pequeno jogo por tom. Cada um devolve { atualizar(dt), fim: Promise<0..1> }.
+// performances.js — a entrega da resposta: um pequeno jogo por tom (o da firmeza fica em encarada.js). Cada um devolve { atualizar(dt), fim: Promise<0..1> }.
 import { limitar } from '../../core/util.js';
 import { REPLICAS } from './replicas.js';
 
 const NOMES = {
   calor: ['Entre na risada', 'A plateia vai rir em ondas. Aperte <span class="tecla">Espaço</span> quando o topo de cada onda passar pela linha branca.'],
-  firmeza: ['Sustente o olhar', 'Mantenha <span data-gp=\'a mira (alavanca <span class="tecla">L</span>)\' data-tq="a mira (arraste o dedo na tela)">o cursor (ou <span class="tecla">WASD</span>)</span> dentro do círculo da câmera. Ele se mexe devagar.'],
   leitura: ['Responda à provocação', 'Benvinda vai distorcer o que você disse. Escolha a melhor forma de se defender.'],
   ousadia: ['Faça suspense', 'Segure <span class="tecla">Espaço</span> para a plateia ficar em silêncio e solte dentro da faixa clara. Se passar da faixa, ela perde a paciência.'],
 };
@@ -14,9 +13,9 @@ export function criarPerformance(tom, ctx) {
   const el = jogo.ui.el('div', { id: 'ent-perf', class: 'interativo', html: `<h2>${tit}</h2><p>${inst}</p><button class="botao brasa comeca">Começar</button><div class="jogo"></div>` }), area = el.querySelector('.jogo');
   const extras = []; let ok, acabou = false; const fim = new Promise((f) => { ok = f; });
   const terminar = (n) => { if (acabou) return; acabou = true; el.remove(); extras.forEach((x) => (typeof x === 'function' ? x() : x.remove())); ok(limitar(n, 0, 1)); };
-  extras.push(e.toque.usar(() => (tom === 'leitura' ? { botoes: [] } : tom === 'firmeza' ? { olhar: true, botoes: [] } : { botoes: [['Space', tom === 'calor' ? 'Agora' : 'Segurar', 'g']] })));   // comandos na tela
+  extras.push(e.toque.usar(() => (tom === 'leitura' ? { botoes: [] } : { botoes: [['Space', tom === 'calor' ? 'Agora' : 'Segurar', 'g']] })));   // comandos na tela
   let gabarito = null, solto = false;   // só para os testes: diz quando/onde agir
-  const passo = { calor, firmeza, leitura, ousadia }[tom](), bt = el.querySelector('.comeca'); let foi = false, espera = .35;   // só vale depois do botão
+  const passo = { calor, leitura, ousadia }[tom](), bt = el.querySelector('.comeca'); let foi = false, espera = .35;   // só vale depois do botão
   const vai = () => { if (foi) return; foi = true; bt.remove(); jogo.audio.tocar('clique'); }; bt.onclick = vai; bt.focus({ preventScroll: true });
   return { fim, tom, gabarito: () => gabarito?.(), atualizar(dt) { if (acabou) return; if (!foi && e.pressionou('Space', true)) { e.consumir('Space'); vai(); } if (!foi || (espera > 0 && (espera -= dt, true)) || (tom === 'ousadia' && !solto && (solto = !e.segurando('Space', true), !solto))) { passo(0, true); return; } passo(dt, false); } };
 
@@ -36,22 +35,6 @@ export function criarPerformance(tom, ctx) {
       for (const c of cristas) { const x = X0 + (c.t - t) * PX; g.beginPath(); g.arc(x, 160 - c.alt * 140, 9, 0, 7); g.fillStyle = c.nota === null ? '#f4e4c4' : c.nota > .7 ? '#3d8f7c' : c.nota > 0 ? '#c9762a' : '#d8432b'; g.fill(); }
       g.fillStyle = '#fff'; g.fillRect(X0 - 3, 0, 6, 195);
       if (t > cristas.at(-1).t + .55) terminar(cristas.reduce((s, c) => s + (c.nota || 0), 0) / 5 - extra * .08);
-    };
-  }
-  function firmeza() {
-    const olho = jogo.ui.el('div', { id: 'ent-olho' }), mira = jogo.ui.el('div', { id: 'ent-mira' }); extras.push(olho, mira);
-    const c = ctx.cursor, f1 = r() * 6, f2 = r() * 6, DUR = 5.6; let t = 0, dentro = 0, px = 0, py = 0, tr = r.entre(1.4, 2), pisca = 0;
-    const barra = document.createElement('div'); barra.className = 'barra'; barra.innerHTML = '<i style="width:0"></i>'; area.append(barra);
-    return (dt, lendo) => {
-      const W = innerWidth, H = innerHeight, gp = e.gp, raio = Math.min(W, H) * (.13 - .03 * t / DUR) * (gp ? 1.25 : 1); t += dt; if (lendo) { c.x = W * .5; c.y = H * .36; }
-      if (t > tr) { tr = t + r.entre(1.1, 1.7); px = r.entre(-1, 1) * W * (gp ? .05 : .08); py = r.entre(-1, 1) * H * .05; pisca = .18; jogo.audio.tocar('tique', { vol: 2 }); }   // o operador puxa a câmera
-      pisca -= dt; const v = Math.min(1, .5 + t / DUR), an = gp ? .7 : 1, alvoX = W * .5 + Math.sin(t * 1.5 * an * v + f1) * W * .13 * v + px, alvoY = H * .36 + Math.sin(t * 2.1 * an * v + f2) * H * .1 * v + py;
-      const k = lendo ? 1 : 1 - Math.exp(-5 * dt); olho.x = (olho.x ?? alvoX) + (alvoX - (olho.x ?? alvoX)) * k; olho.y = (olho.y ?? alvoY) + (alvoY - (olho.y ?? alvoY)) * k;
-      const d = e.direcao(true); if (d.x || d.y) { const vel = W * dt * (gp ? .27 * e.forca ** 2 : .4); c.x = limitar(c.x + d.x * vel, 0, W); c.y = limitar(c.y - d.y * vel, 0, H); }   // alavanca: pouco empurrão, movimento fino
-      const esta = Math.hypot(c.x - olho.x, c.y - olho.y) < raio; if (esta && !lendo) dentro += dt; olho.className = esta ? 'dentro' : '';
-      Object.assign(olho.style, { width: raio * 2 + 'px', height: raio * 2 + 'px', transform: `translate(${olho.x - raio}px,${olho.y - raio}px)`, opacity: pisca > 0 ? .35 : 1 }); mira.style.transform = `translate(${c.x - 9}px,${c.y - 9}px)`;
-      barra.firstChild.style.width = dentro / DUR * 100 + '%'; ctx.tensao(esta ? .5 : 0);
-      if (t >= DUR) terminar((dentro / DUR - .15) / .72);
     };
   }
   function leitura() {

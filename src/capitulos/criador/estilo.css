@@ -56,3 +56,7 @@
   .cr-titulo { left: 18px; top: 14px; } .cr-titulo p { font-size: 18px; margin-top: 4px; } .cr-pe { left: 16px; right: 16px; bottom: 16px; flex-wrap: wrap; justify-content: center; text-align: center; } .cr-pe .cr-lema { flex-basis: 100%; }
   #ui .cr-placa { font-size: 0; gap: 0; padding: 0; } #ui .cr-placa.foco, #ui .cr-placa.capital { font-size: 14px; padding-right: 8px; gap: 6px; } .cr-volta { left: 14px; top: 12px; } .cr-ferramentas { left: 14px; bottom: calc(57vh + 26px); max-width: 94vw; } .cr-ferramentas p { display: none; }
 }
+
+/* roupa: fotos do corpo, suaves (não são pixel a pixel como os rostos) */
+.g-top canvas, .g-bottom canvas, .g-shoes canvas, .g-gloves canvas, .g-headwear canvas, .g-accessories canvas { image-rendering: auto; }
+.cr-aviso { font: 400 16px/1.35 var(--texto); color: var(--tinta); margin: 4px 0 0; }

@@ -49,5 +49,17 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 700; line-height: 1; margi
 #capitulo h1 { font-size: clamp(54px, 9vw, 120px); color: var(--papel); } #capitulo h3 { color: var(--ambar); font-size: 32px; margin-bottom: 10px; } #capitulo p { color: var(--cinza); font-size: 21px; max-width: 34em; margin: 16px auto 0; }
 .faixas::before, .faixas::after { content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #07090f; z-index: 1; } .faixas::before { top: 0; } .faixas::after { bottom: 0; }
 #pausa { inset: 0; display: grid; place-content: center; background: #0b0e1ad8; z-index: 80; }
-#pausa .folha { width: min(420px, 90vw); display: grid; gap: 12px; } #pausa label { display: grid; grid-template-columns: 1fr 160px; align-items: center; } #pausa input { accent-color: var(--brasa); }
+#pausa .folha { width: min(420px, 90vw); display: grid; gap: 12px; } #pausa label { display: grid; grid-template-columns: 1fr 160px; align-items: center; } #pausa input { accent-color: var(--brasa); } #pausa input[type=checkbox] { justify-self: end; width: 22px; height: 22px; margin: 0; } #pausa .nota { font-size: 14.5px; line-height: 1.25; margin-top: -8px; opacity: .75; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
+
+/* Ponteiro do jogo (desenhos em ponteiro.js). O !important e o :root vencem os cursores soltos no CSS dos capítulos, que carrega depois. */
+html, body, #tela, #ui { cursor: var(--cur-normal, auto); }
+body { user-select: none; -webkit-user-select: none; } input, textarea { user-select: text; -webkit-user-select: text; } img { -webkit-user-drag: none; }
+:root body :is(button, a[href], select, summary, label:has(input), [role=button], [data-toca], input[type=range], input[type=checkbox], .vd-inv .cel, .vd-inv .rec, #prologo, #capitulo, #dialogo:has(.segue .tecla)) { cursor: var(--cur-clique, pointer) !important; }
+:root body :is(button:disabled, #sem#sem) { cursor: var(--cur-normal, auto) !important; }
+:root body #tela[style*='pointer'] { cursor: var(--cur-clique, pointer) !important; }
+:root body #tela[style*='grab'], :root body .tq-ed-pecas [data-c] { cursor: var(--cur-arrastar, grab) !important; }
+:root body #tela[style*='grabbing'], :root body:has(.vd-fantasma) :is(*, #sem) { cursor: var(--cur-pegando, grabbing) !important; }
+:root body :is(input[type=text], input:not([type]), textarea, #sem) { cursor: var(--cur-texto, text) !important; }
+:root body :is([data-cursor], .vd-olho canvas, #sem) { cursor: var(--cur-mira, crosshair) !important; }
+:root body:has(#ent-mira) #tela { cursor: var(--cur-mira, crosshair) !important; } :root:root:root body:is(.cur-jogo, .tq, #sem#sem), :root:root:root body:is(.cur-jogo, .tq, #sem#sem) * { cursor: none !important; }   /* andando ou no toque, nada de ponteiro */

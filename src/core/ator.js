@@ -16,7 +16,7 @@ export class Ator {
    */
   constructor(cfg, { mundo, cena, x = 0, z = 0, rot = 0, lod = false, tipo = null, escala = 1, raio = null } = {}) {
     this.p = tipo ? createCreature(tipo, cfg, { cache: true })
-      : lod ? criarComRosto(cfg, { cache: true, distances: [18, 42] }) : createCharacter(cfg, { cache: true });
+      : lod ? criarComRosto(cfg, { cache: true, distances: [40, 90] }) : createCharacter(cfg, { cache: true });
     this.mundo = mundo; this.cena = cena; this.ehCriatura = !!tipo; this.raio = raio ?? (tipo ? 0.45 * escala : 0.28);
     this.grupo = this.p.group; this.grupo.scale.setScalar(escala); this.altura = this.p.heightMeters * escala;
     this.grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -44,7 +44,7 @@ export class Ator {
     this.atual = a;
   }
   /**
-   * Clipe de uma vez (Attack, Jump, Roll, Hit, Death, Interact, Sit, Aim, Block…). Promessa: true se terminou, false se interrompido.
+   * Clipe de uma vez (Attack, Jump, Roll, Hit, Death, PickUp, Sit, Aim, Block…). Promessa: true se terminou, false se interrompido.
    * impacto(ator) é chamado no instante do contato; manter = fica na pose final (Death, Sit, Aim, Block) até soltar().
    */
   tocar(nome, { vel = 1, impacto = null, tempoImpacto = null, manter = false, fade = 0.08, travaMov = false } = {}) {

@@ -1,16 +1,16 @@
 // itens.js — catálogo único. tipo: arma | municao | comida | agua | cura | material | roupa | ferramenta | armadilha | luz
-// Armas: modelo = id do criador (rightWeapon), hab = habilidade, dano, alcance (m), cone (graus), cadencia (s), folego, empurrao.
-const arma = (nome, icone, modelo, hab, dano, alcance, cadencia, folego, x = {}) => ({ nome, icone, tipo: 'arma', modelo, hab, dano, alcance, cone: 80, cadencia, folego, empurrao: 2, pilha: 1, durabilidade: 60, ...x });
+// Armas: modelo = id do criador (rightWeapon), hab = habilidade, dano, alcance (m), cone (graus), cadencia (s), folego, empurrao, peso (1 leve, 2 média, 3 pesada: decide quem apara quem).
+const arma = (nome, icone, modelo, hab, dano, alcance, cadencia, folego, x = {}) => ({ nome, icone, tipo: 'arma', modelo, hab, dano, alcance, cone: 80, cadencia, folego, empurrao: 2, peso: 2, pilha: 1, durabilidade: 60, ...x });
 export const ITENS = {
-  punhos: arma('Punhos', '✊', null, 'forca', 7, 1.3, .6, 8, { durabilidade: Infinity }),
-  faca: arma('Faca de vidro', '🔪', 'dagger', 'laminas', 13, 1.4, .5, 8, { sangra: .35 }),
+  punhos: arma('Punhos', '✊', null, 'forca', 7, 1.3, .6, 8, { durabilidade: Infinity, peso: 0 }),
+  faca: arma('Faca de vidro', '🔪', 'dagger', 'laminas', 13, 1.4, .5, 8, { sangra: .35, peso: 1 }),
   espada: arma('Espada curta', '🗡️', 'sword1H', 'laminas', 21, 1.9, .8, 14, { sangra: .2 }),
-  espadao: arma('Espadão', '⚔️', 'sword2H', 'forca', 34, 2.3, 1.15, 24, { empurrao: 5, cone: 110 }),
-  machado: arma('Machado', '🪓', 'axe2H', 'forca', 38, 2.1, 1.35, 26, { empurrao: 6, corta: true }),
+  espadao: arma('Espadão', '⚔️', 'sword2H', 'forca', 34, 2.3, 1.15, 24, { empurrao: 5, cone: 110, peso: 3 }),
+  machado: arma('Machado', '🪓', 'axe2H', 'forca', 38, 2.1, 1.35, 26, { empurrao: 6, corta: true, peso: 3 }),
   lanca: arma('Lança', '🔱', 'spear', 'hastes', 24, 2.9, .95, 16, { cone: 45 }),
   bastao: arma('Bastão', '🥢', 'staff', 'hastes', 15, 2.4, .75, 11, { cone: 120, empurrao: 5 }),
-  arco: arma('Arco', '🏹', 'bow', 'pontaria', 26, 45, 1.1, 10, { municao: 'flecha', distancia: true, velocidade: 34 }),
-  besta: arma('Besta', '🎯', 'crossbow', 'pontaria', 42, 55, 2.3, 6, { municao: 'flecha', distancia: true, velocidade: 48 }),
+  arco: arma('Arco', '🏹', 'bow', 'pontaria', 26, 45, 1.1, 10, { municao: 'flecha', distancia: true, velocidade: 34, peso: 1 }),
+  besta: arma('Besta', '🎯', 'crossbow', 'pontaria', 42, 55, 2.3, 6, { municao: 'flecha', distancia: true, velocidade: 48, peso: 1 }),
   escudo: { nome: 'Escudo', icone: '🛡️', tipo: 'arma', modelo: 'shield', mao: 'esquerda', hab: 'hastes', bloqueio: .85, pilha: 1, durabilidade: 80 },
   flecha: { nome: 'Flecha', icone: '➶', tipo: 'municao', pilha: 30 },
 

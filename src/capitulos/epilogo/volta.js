@@ -6,9 +6,14 @@ import { genero } from '../../core/estado.js';
 import { sorteador } from '../../core/util.js';
 import { Morador, Bicho } from '../distrito/gente.js';
 import { montar } from './lugar.js';
+import { falar } from '../../dados/falas.js';
 import { familia, GUARDA, PREFEITO, lanternaDeMao } from './gente.js';
 
-const FALAS = ['Com o prêmio, este inverno ninguém passa fome aqui. Obrigado, viu?', 'Você está comendo direito? Está com uma cara de quem não dorme.', 'Eu nunca tinha visto o farol aceso. Fiquei olhando a noite toda.', 'A gente assistiu tudo aqui na praça. Teve hora que eu nem conseguia olhar.', 'Se quiser conversar, ou só ficar em silêncio, minha porta está aberta.', 'Guardei um prato para você. Depois passa lá em casa.', 'Eu dizia para todo mundo que você voltava. Tá, eu disse uma vez só.'];
+/** Criança fala do farol e do cartaz; adulto cuida de quem voltou e, uma vez ou outra, lembra quem não voltou. Se o jogador matou o parceiro, metade da vila mantém distância. */
+function dizer(jogo, nome, i, parceiro, matou) {
+  let n = i; if (/menin|crian|garot|guri|moleq|aprendiz/i.test(nome)) return () => falar(jogo, 'epilogo.crianca');
+  return () => { const v = n++; return falar(jogo, matou && i % 2 === 0 ? 'epilogo.morador.matou' : !matou && v % 3 === 2 ? 'epilogo.morador.luto' : 'epilogo.morador', { parceiro }); };
+}
 export async function volta(ctx) {
   const { jogo, d, t, P, dest, corte, fora } = ctx, I = genero(t, 'Iluminado', 'Iluminada'), L = await montar(jogo, d, { aceso: true, tipo: 'festa', linha: `${I} de Meridara` }), { def, cena, mundo, pr, W } = L, r = sorteador('festa' + d.id), atores = [];
   const matou = dest.tipo === 'matou', fam = familia(d, P), o = genero(P, 'o', 'a');
@@ -16,10 +21,10 @@ export async function volta(ctx) {
   const prefeito = por(PREFEITO(d), -.6, .3, 0, { y: pr.y + .9 });
   // multidão nas laterais e no fundo, com corredor no meio e uma roda vazia onde a família fica
   const pts = []; for (let i = 0; i < 90; i++) { const s = i % 2 ? 1 : -1, x = s * r.entre(1.9, 6), z = r.entre(4.2, 11); if (Math.hypot(x - 2.6, z - 6.2) < 1.9) continue; pts.push([x, z, Math.PI + s * .15]); } L.multidao(pts);
-  const criancas = [], moradores = def.moradores.map((f, i) => { const m = new Morador(jogo, d, { ...f, exp: 'happy', falas: [/menin|crian|garot|guri|moleq/i.test(f.nome) ? 'Eu tenho o seu cartaz em cima da minha cama!' : FALAS[i % FALAS.length]] }, { mundo, cena, i }); if (f.faz !== 'anda') m.col = mundo.circulo(m.pos.x, m.pos.z, .26, { base: m.pos.y - 1, topo: m.pos.y + 1.7 }); return m; });
+  const criancas = [], moradores = def.moradores.map((f, i) => { const m = new Morador(jogo, d, { ...f, exp: matou ? 'neutral' : 'happy', dizer: dizer(jogo, f.nome, i, P.nome, matou) }, { mundo, cena, i }); if (f.faz !== 'anda') m.col = mundo.circulo(m.pos.x, m.pos.z, .26, { base: m.pos.y - 1, topo: m.pos.y + 1.7 }); return m; });
   const bichos = (def.bichos ?? []).map((f, i) => new Bicho(f, { mundo, cena, i })), jogador = new Jogador(jogo, { mundo, cena, ...def.nascer }), inter = new Interacoes(jogo); corte.jogador = jogador; jogador.controle = false; jogador.semCamera = true;
   // duas crianças correm atrás do jogador
-  for (const s of [-1, 1]) { const a = new Ator({ ...fam.cacula, ...PREFEITO(d), height: 'short', width: 'narrow', hair: s < 0 ? 'pigtails' : 'spiky', hairColor: s < 0 ? '5A3A22' : 'B5482A', skin: s < 0 ? 'C98E6B' : '8D5A3E', breasts: false, top: 'shirt', topColor1: d.cores[s < 0 ? 0 : 1], bottom: 'shorts', accessories: [] }, { mundo, cena, x: def.nascer.x + s * 1.3, z: def.nascer.z + .8, rot: def.nascer.rot, lod: true }); a.lado = s; atores.push(a); criancas.push(a); }
+  for (const s of [-1, 1]) { const a = new Ator({ ...fam.cacula, ...PREFEITO(d), height: 'short', width: 'narrow', hair: s < 0 ? 'twinBraids' : 'bowlCut', hairColor: s < 0 ? '5A3A22' : 'B5482A', skin: s < 0 ? 'C98E6B' : '8D5A3E', breasts: false, top: 'shirt', topColor1: d.cores[s < 0 ? 0 : 1], bottom: 'patchedPants', shoes: 'boots', accessories: [] }, { mundo, cena, x: def.nascer.x + s * 1.3, z: def.nascer.z + .8, rot: def.nascer.rot, lod: true }); a.lado = s; atores.push(a); criancas.push(a); }
   const lan = lanternaDeMao(); let fim, fase = 'abertura', temLanterna = false, livre = false; const promessa = new Promise((ok) => { fim = ok; });
   const luto = L.luto ?? new THREE.Vector3(...W(-4.6, 0, 6)); if (!matou) { lan.position.copy(luto).add(new THREE.Vector3(Math.sin(luto.rot || 0) * .45, .02, Math.cos(luto.rot || 0) * .45)); cena.add(lan); }
   const seta = new THREE.Mesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial({ color: 0xffd36a, fog: false })); seta.visible = false; cena.add(seta); const apontar = (p) => { seta.visible = !!p; if (p) seta.userData.p = p; };
@@ -39,7 +44,7 @@ export async function volta(ctx) {
     jogo.camera.position.set(...W(4.6, 4.6, 12)); jogo.ui.cortina(false, .5); jogo.audio.tocar('multidao'); L.gente.animo = 1;
     await corte.camera({ pos: W(4.4, 4.8, 12.5), alvo: W(0, 3.4, 0) }, { pos: W(1.9, 2.5, 5.4), alvo: W(.1, 2.05, 0) }, 5); L.gente.animo = .25;
     await corte.falar('Prefeito', [`Abram espaço, abram espaço! Povo de ${d.nome}, ${t.nome} voltou para casa!`, 'Eu tinha onze anos na última vez que alguém daqui voltou. Achei que não fosse ver isso de novo.'], { ator: prefeito, expressao: 'happy' }); if (fora()) return;
-    prefeito.rot = pr.rot + .9; j.rot = pr.rot - .5; prefeito.tocar('Interact');
+    prefeito.rot = pr.rot + .9; j.rot = pr.rot - .5; prefeito.tocar('PickUp');
     if (!matou) {
       await corte.falar('Prefeito', `Em nome do distrito, receba a medalha de ${I} e a chave da sua casa nova. O farol fica aceso o ano inteiro por sua causa.`, { ator: prefeito, expressao: 'happy' }); if (fora()) return;
       jogo.audio.tocar('sucesso'); jogo.audio.tocar('multidao'); L.gente.animo = 1; await corte.camera({ pos: W(2.6, 2.3, 4.4), alvo: W(.2, 2.1, 0) }, { pos: W(3.4, 2.2, 6.6), alvo: W(0, 6, -4) }, 3.6); L.gente.animo = .45; if (fora()) return;

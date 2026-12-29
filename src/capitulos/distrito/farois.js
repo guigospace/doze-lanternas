@@ -11,7 +11,7 @@ const LUGAR = { 1: [4, -4.2], 5: [-5, -4], 6: [0, -4.8] };   // atrás do palanq
 export function farolDoDistrito(o, mundo, d, pr, aceso = false) {
   const c = Math.cos(pr.rot), s = Math.sin(pr.rot), [lx, lz] = LUGAR[d.id] ?? [0, -4.4], X = pr.x + lx * c + lz * s, Z = pr.z - lx * s + lz * c, h = mundo.alturaEm(X, Z), vao = h < pr.y - 3, y = vao ? pr.y : h; let alto = 0;
   o.em(X, Z, pr.rot, () => {
-    if (vao) { for (const a of [-1, 1]) for (const b of [-1, 1]) o.cx(a * 1.5, -30, b * 1.5, .4, 30, .4, MADE); o.cx(0, -.3, 0, 4.4, .3, 4.4, PEDRA); }
+    if (vao) { for (const a of [-1, 1]) for (const b of [-1, 1]) o.cx(a * 1.5, -30, b * 1.5, .4, 29.75, .4, MADE); o.cx(0, -.3, 0, 4.4, .3, 4.4, PEDRA); }
     alto = farol(o, { h: 10, r: 1.45, ...F[d.id], aceso });
   }, y);
   return { x: X, y: y + alto, z: Z };

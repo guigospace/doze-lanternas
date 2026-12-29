@@ -1,4 +1,4 @@
-// Capítulo 05 — a única acesa: cortejo pelo canal, palco sobre a água, discurso com escolha, resumo e créditos.
+// Capítulo 06 — a única acesa: cortejo pelo canal, palco sobre a água, discurso com escolha, resumo e créditos.
 import * as THREE from 'three';
 import { Voxels, mesh } from 'guigo-voxel-engine';
 import { iluminar } from '../../core/luz.js';
@@ -13,10 +13,10 @@ import { configDeGala } from '../capital/trajes.js';
 import { Cena, Plateia, Baloes, Fogos, cidadao, darPoses, estrelas, limparCena } from '../capital/comum.js';
 import './final.css';
 const PALCO = 78, VOZ = 'Cesário Trovão, voz de Auréola';
-export default async function (jogo) {
+export default async function (jogo, par = {}) {
   const e = jogo.estado, t = e.tributo, d = distrito(t.distrito), r = sorteador(e.semente + 'final'), cena = new THREE.Scene(), corte = new Cena(jogo), mundo = new Mundo();
   const luz = iluminar(cena, { cor: 0xc4b4ff, intensidade: 1.4, ceu: 0x9a86d8, chao: 0x5a3a58, ambiente: 1.4, direcao: [5, 12, 6], area: 18, fundo: 0x2a2150, neblina: [50, 165] }); estrelas(cena, 380, 320);
-  const agua = new THREE.Mesh(new THREE.PlaneGeometry(60, 260).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x34408a, roughness: .35, metalness: 0 })); agua.position.set(0, -.15, 40); cena.add(agua);
+  const agua = new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x34408a, roughness: .35, metalness: 0 })); agua.position.set(0, -.15, 40); cena.add(agua);
   // margens do canal, pontes em aro e o palco
   const c = new Voxels(); for (const s of [-1, 1]) for (let z = -120; z < 420; z += 1) for (let x = 22; x < 74; x++) { const X = s < 0 ? -x - 1 : x, h = x < 26 ? 3 : x < 38 ? 4 : x < 50 ? 7 : 10; if (z > 270 && x < 60) continue; c.set(X, h, z, x < 24 ? 'C9A15A' : ((x >> 2) + (z >> 3)) % 2 ? '574880' : '4A3F70'); for (let y = h - (x === 22 || x === 38 || x === 50 || x === 60 ? 5 : 1); y < h; y++) c.set(X, y, z, y === h - 1 && x === 22 && z % 6 < 2 ? 'FFE08A' : '3A3166', y === h - 1 && x === 22 && z % 6 < 2); }
   const cm = mesh(c, { size: .2, origin: 'none' }); cm.castShadow = false; cena.add(cm);
@@ -38,7 +38,7 @@ export default async function (jogo) {
   const arrumar = () => { roda.forEach((q, i) => { o.scale.setScalar(1); o.rotation.set(0, q.a, 0); o.position.set(q.x, .65, q.z); o.updateMatrix(); ip.setMatrixAt(i, o.matrix); const nx = q.x + Math.sin(q.a) * .3, nz = q.z + Math.cos(q.a) * .3; o.position.set(nx, 1.5, nz); o.scale.setScalar(acesas[i] ? .0001 : 1); o.updateMatrix(); ia.setMatrixAt(i, o.matrix); o.scale.setScalar(acesas[i] ? 1 : .0001); o.updateMatrix(); il.setMatrixAt(i, o.matrix); }); for (const x of [ip, ia, il]) x.instanceMatrix.needsUpdate = true; }; arrumar();
   const holofote = new THREE.PointLight(0xffd0a0, 40, 18, 1.4); holofote.position.set(0, 5.5, PALCO - 3); cena.add(holofote); const quente = new THREE.PointLight(0xffa040, 0, 16, 1.4); quente.position.set(0, 2.2, PALCO); cena.add(quente);
   const baloes = new Baloes(cena, 70, { raio: 55, centro: [0, 40], y0: 5, y1: 40, vel: .6, escala: 1.5 }), fogos = new Fogos(cena); let salvas = 0, tFogo = 0, fimCam = null;
-  const j = darPoses(new Ator(configDeGala(e), { mundo, cena, x: 0, z: -14, rot: 0 })), voz = darPoses(new Ator({ ...cidadao('trovao'), breasts: false, height: 'tall', headwear: 'aur-disco', headwearColor1: 'D8432B', headwearColor2: 'FFE08A', top: 'noble', topColor1: 'D8432B', topColor2: 'FFE08A', bottom: 'pants', bottomColor1: 'F4E4C4', hairColor: '2FB7A8', accessories: ['cape'] }, { mundo, cena, x: 2.9, z: PALCO - 1, rot: Math.PI }));
+  const j = darPoses(new Ator(configDeGala(e), { mundo, cena, x: 0, z: -14, rot: 0 })), voz = darPoses(new Ator({ ...cidadao('trovao'), breasts: false, height: 'tall', headwear: 'aur-disco', headwearColor1: 'D8432B', headwearColor2: 'FFE08A', top: 'royalCoat', topColor1: 'D8432B', topColor2: 'FFE08A', bottom: 'stripedPants', bottomColor1: 'F4E4C4', bottomColor2: 'D8432B', hairColor: '2FB7A8', accessories: ['wideCape'] }, { mundo, cena, x: 2.9, z: PALCO - 1, rot: Math.PI }));
   j.congelado = true; const naBarca = { on: true, v: 0 };
 
   /** Cortejo: a plateia chama de um lado ou do outro; acene para o lado certo, a tempo. */
@@ -54,7 +54,8 @@ export default async function (jogo) {
     corte.extra = null; desmapear(); ui.remove(); return amor;
   };
   const DISCURSO = {
-    agradecer: { rotulo: 'Agradecer à capital e viver em paz com ela.', fala: ['Eu quero agradecer a todo mundo que torceu por mim e mandou presentes.', 'Sem a ajuda de vocês, eu não teria voltado. É isso. Agora eu só quero ir para casa.'] },
+    agradecer: { rotulo: 'Agradecer à capital e ficar do lado dela.', fala: ['Eu quero agradecer a todo mundo que torceu por mim e mandou presentes.', 'Sem a ajuda de vocês, eu não teria voltado. É isso. Agora eu quero aproveitar a festa.'] },
+    voltar: { rotulo: 'Dizer que só quer voltar para casa e viver em paz.', fala: ['Eu não preparei nenhum discurso.', 'Eu só quero voltar para casa, dormir na minha cama e nunca mais falar disso.'] },
     lembrar: { rotulo: 'Homenagear os 23 que morreram, dizendo o nome de cada um.', fala: ['Eu não quero falar de mim hoje.', 'Vinte e três pessoas morreram naquela arena. Eu quero dizer o nome de cada uma.'] },
     desafiar: { rotulo: 'Protestar contra a Vigília, apagando a sua lanterna.', fala: ['Vinte e três pessoas morreram, e vocês estão fazendo festa.', 'Eu não quero comemorar isso. Vou apagar a minha lanterna, e espero que esta Vigília seja a última.'] },
   };
@@ -74,8 +75,12 @@ export default async function (jogo) {
   return {
     cena, pausavel: false,
     async iniciar() {
+      if (par.so) {   // página de minigames: só a parte jogável
+        const noPalco = () => { naBarca.on = false; j.congelado = false; j.pos.set(0, .95, PALCO); j.rot = Math.PI; barca.visible = false; plateia.animo = .25; }; corte.comecar();
+        return par.so({ cortejo: () => cortejo(corte), lembrar: () => { noPalco(); return lembrar(corte); }, apagar: () => { noPalco(); return apagar(corte); } });
+      }
       let esc = 'agradecer'; jogo.audio.musica('vitoria'); corte.comecar(); jogo.camera.position.set(0, 4, -4);
-      await jogo.ui.capitulo('Capítulo 05', 'A vitória', `${t.nome}, do distrito ${d.id}, venceu a 41ª Vigília.`, 4);
+      await jogo.ui.capitulo('Capítulo 06', 'A vitória', `${t.nome}, do distrito ${d.id}, venceu a 41ª Vigília.`, 4);
       const amor = await cortejo(corte); const pulou = corte.pulou; naBarca.on = false; j.congelado = false; j.pos.set(0, .65, PALCO - 5.6); j.rot = 0; barca.position.z = 67.5;
       corte.pulou = false; corte.comecar(); jogo.audio.tocar('sino'); const w = j.irAte(0, PALCO, 1.6); salvas = 8;
       await corte.camera({ pos: [-7, 6.5, PALCO - 15], alvo: [0, 2.5, PALCO] }, { pos: [-2.6, 2.5, PALCO - 6.2], alvo: [.5, 1.8, PALCO] }, 4.4); if (corte.pulou) { j.destino = null; j.pos.set(0, .95, PALCO); j.laco('Idle'); } else await w; j.rot = Math.PI;
@@ -84,6 +89,7 @@ export default async function (jogo) {
       esc = await corte.falar(VOZ, 'O país inteiro está assistindo. O que você quer dizer para o público?', { escolhas: Object.entries(DISCURSO).map(([valor, x]) => ({ texto: x.rotulo, valor })) }); corte.pulou = false; corte.comecar();
       jogo.camera.position.set(.5, 2.25, PALCO - 2.5); jogo.camera.lookAt(0, 2.1, PALCO); await corte.falar(t.nome, DISCURSO[esc].fala, { ator: j });
       if (esc === 'agradecer') { j.tocar('Reverencia', { manter: true }); jogo.audio.tocar('multidao'); plateia.animo = 1; salvas = 26; await corte.camera({ pos: [2, 2.4, PALCO - 5], alvo: [0, 2.4, PALCO] }, { pos: [6, 7, PALCO - 17], alvo: [0, 7, PALCO] }, 6); j.soltar(); }
+      if (esc === 'voltar') { plateia.animo = .05; j.p.setExpression?.('sad'); await corte.camera({ pos: [1.6, 2.2, PALCO - 4], alvo: [0, 2.1, PALCO] }, { pos: [3.4, 4.6, PALCO - 12], alvo: [0, 3.4, PALCO] }, 4.5); await corte.falar(VOZ, 'Bom... palmas, pessoal! E uma boa viagem de volta!'); plateia.animo = .4; jogo.audio.tocar('multidao'); }
       if (esc === 'lembrar') { jogo.audio.musica('luto'); await lembrar(corte); jogo.audio.tocar('sino'); await corte.camera({ pos: [0, 3, PALCO - 9], alvo: [0, 1.8, PALCO] }, { pos: [0, 12, PALCO - 15], alvo: [0, 1, PALCO] }, 4.5); }
       if (esc === 'desafiar') { await apagar(corte); await corte.legenda('O público fica em silêncio, sem saber o que fazer.', 3.4); }
       corte.pulou = false; corte.acabar(); jogo.audio.tocar('sino', { vol: .6 }); e.discurso = esc; fimCam = { t: 0, esc }; await jogo.esperar(2.4); jogo.irPara('epilogo');
