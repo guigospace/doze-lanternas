@@ -3,6 +3,7 @@ import { esquecerClipes } from '../../core/rosto.js';
 import { aliancasDe } from '../../dados/aliancas.js';
 import { Partida } from '../../arena/partida.js';
 import { Interacoes } from '../../core/jogador.js';
+import { aquecer } from '../../arena/aquecer.js';
 const mods = import.meta.glob('../../arena/modulos/*.js'), mundos = import.meta.glob('../../arena/mundo/index.js');
 // ordem de instalação e de atualização
 const ORDEM = ['combate', 'inventario', 'sobrevivencia', 'tributos', 'criaturas', 'perigos', 'presentes', 'noite', 'hud', 'roteiro'];
@@ -16,7 +17,7 @@ export default async function (jogo, parametros = {}) {
     const f = mods[`../../arena/modulos/${n}.js`]; if (!f) { console.info('módulo ausente:', n); continue; }
     try { const m = await (await f()).instalar(partida); partida.modulos[n] = m || {}; vivos.push([n, m || {}]); } catch (e) { console.error('módulo', n, e); }
   }
-  window.__partida = partida;
+  window.__partida = partida; await aquecer(jogo, mundo.cena, partida.atores.map((c) => c.ator));
   if (parametros.livre) partida.fase = 'jogo';   // ?livre=1 pula a contagem (testes)
   return {
     cena: mundo.cena, partida,

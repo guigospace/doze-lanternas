@@ -7,6 +7,14 @@ import { criarComRosto } from './rosto.js';
 import { girarPara, limitar } from './util.js';
 
 const LACO = new Set(['Idle', 'Walk', 'Run', 'Correr', 'Fly', 'Glide', 'Swim', 'Coil']);
+// Mirar mexe só do tronco para cima: as pernas seguem numa camada própria, no ritmo do passo (antes o corpo deslizava com as pernas paradas).
+const PERNAS = /^(PernaD|PernaE|Quadril|Saia)\./, metades = new WeakMap();
+const metade = (clipe, qual) => {
+  let m = metades.get(clipe); if (!m) metades.set(clipe, m = {}); if (m[qual]) return m[qual];
+  let l = clipe.tracks.filter((t) => PERNAS.test(t.name) === (qual !== 'tronco'));
+  if (qual === 'lado') l = l.map((t) => { if (!/^Perna.\.quaternion/.test(t.name)) return t; const v = Float32Array.from(t.values), q = new THREE.Quaternion(); for (let i = 0; i < v.length; i += 4) q.set(0, 0, v[i] * .55, v[i + 3]).normalize().toArray(v, i); return new THREE.QuaternionKeyframeTrack(t.name, t.times, v); });   // passo para o lado: a perna abre em vez de ir à frente
+  return m[qual] = new THREE.AnimationClip(clipe.name + '/' + qual, clipe.duration, l);
+};
 const GRAVIDADE = 18, QUEDA = 25;   // cai mais rápido do que sobe: pulo menos flutuante
 
 export class Ator {
@@ -34,14 +42,19 @@ export class Ator {
   tem(nome) { return !!this.p.clips[nome]; }
   /** Clipe em laço (Idle, Walk, Run…), com transição. */
   laco(nome, fade = 0.18, vel = 1) {
-    if (!this.p.clips[nome]) nome = 'Idle';
+    if (!this.p.clips[nome]) nome = 'Idle'; this.semPasso = 0; if (this.pernas) this._pernas(nome, vel);
     if (this.nomeLaco === nome && this.atual) { this.atual.timeScale = vel; return; }
     this.nomeLaco = nome;
     const a = this.mixer.clipAction(this.p.clips[nome]);
     a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = vel; a.enabled = true;
-    if (this.acao) { this.atual = a; return; }   // entra quando a ação acabar
+    if (this.acao) { a.stop(); this.atual = a; return; }   // entra quando a ação acabar; até lá parado, senão se mistura com ela pela metade
     a.play(); if (this.atual && this.atual !== a) this.atual.crossFadeTo(a, fade, false); else a.setEffectiveWeight(1);
     this.atual = a;
+  }
+  /** Pernas por baixo de quem mira. */
+  _pernas(nome, vel = 1) {
+    const a = this.mixer.clipAction(metade(this.p.clips[nome], nome === 'Walk' && this.deLado ? 'lado' : 'pernas')), era = this.pernas; if (era === a) { a.timeScale = vel; return; }
+    a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = vel; a.setEffectiveWeight(1); a.play(); if (era && era !== true) era.crossFadeTo(a, .15, false); else a.fadeIn(.08); this.pernas = a;
   }
   /**
    * Clipe de uma vez (Attack, Jump, Roll, Hit, Death, PickUp, Sit, Aim, Block…). Promessa: true se terminou, false se interrompido.
@@ -49,8 +62,9 @@ export class Ator {
    */
   tocar(nome, { vel = 1, impacto = null, tempoImpacto = null, manter = false, fade = 0.08, travaMov = false } = {}) {
     const c = this.p.clips[nome]; if (!c) return Promise.resolve(false);
-    if (this.acao) this._fimAcao(false);
-    const a = this.mixer.clipAction(c); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = vel; a.enabled = true; a.setEffectiveWeight(1);
+    const mira = nome === 'Aim' && !this.ehCriatura, era = mira ? this.pernas : null; if (era) this.pernas = null; if (this.acao) this._fimAcao(false);
+    if (mira) { if (era) this.pernas = era; else { this.pernas = true; this._pernas(this.nomeLaco || 'Idle', this.atual?.timeScale ?? 1); } }
+    const a = this.mixer.clipAction(mira ? metade(c, 'tronco') : c); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = vel; a.enabled = true; a.setEffectiveWeight(1);
     a.play(); if (this.atual && this.atual !== a) this.atual.crossFadeTo(a, fade, false);
     this.nomeAcao = nome;
     const ti = tempoImpacto ?? c.userData?.impact ?? c.duration * 0.45;
@@ -59,7 +73,7 @@ export class Ator {
   _fimAcao(completa) {
     const x = this.acao; if (!x) return;
     if (completa && x.manter) { if (!x.feito2) { x.feito2 = true; x.ok(true); } return; }
-    this.acao = null; this.nomeAcao = null;
+    this.acao = null; this.nomeAcao = null; if (this.pernas) { this.pernas.fadeOut(.15); this.pernas = null; }
     const l = this.atual; if (l) { l.reset(); l.play(); l.setEffectiveWeight(1); l.enabled = true; x.a.crossFadeTo(l, 0.15, false); } else x.a.stop();
     if (!x.feito2) x.ok(completa);
   }
@@ -67,11 +81,12 @@ export class Ator {
   soltar() { if (this.acao) { this.acao.manter = false; this._fimAcao(false); } }
   /** Troca armas/roupas em jogo: valores do criador (rightWeapon, leftWeapon, top…). */
   vestir(valores) {
-    const r = this.p.updateConfig(valores, { mixer: this.mixer });
+    const soArma = this.p.trocarArma && Object.keys(valores).every((k) => k === 'rightWeapon' || k === 'leftWeapon');
+    const r = soArma ? this.p.trocarArma(valores, { mixer: this.mixer }) : this.p.updateConfig(valores, { mixer: this.mixer });
     if (r?.actions && this.atual && r.actions.get?.(this.atual)) this.atual = r.actions.get(this.atual);
     this.grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); clipesDoCorpo(this.p);
     const n = this.nomeLaco; if (this.acao) { this.acao.ok(false); this.acao = null; this.nomeAcao = null; }
-    this.mixer.stopAllAction(); this.atual = null; this.nomeLaco = null; this.laco(n || 'Idle', 0);
+    this.mixer.stopAllAction(); this.atual = null; this.pernas = null; this.nomeLaco = null; this.laco(n || 'Idle', 0);
   }
   olharPara(alvo) { this.rot = Math.atan2(alvo.x - this.pos.x, alvo.z - this.pos.z); }
   /** Direção para onde o ator olha, no plano. */
@@ -95,6 +110,7 @@ export class Ator {
       }
       if (girar) this.rot = girarPara(this.rot, Math.atan2(dx, dz), 12, dt);
     }
+    { const s = Math.sin(this.rot), c = Math.cos(this.rot); this.deLado = !!anda && Math.abs(dx * c - dz * s) > Math.abs(dx * s + dz * c) * 1.2; } this.passeia = !!anda && animar; this.semPasso = 0;
     if (animar) {
       if (!anda) this.laco('Idle');
       else if (velocidade > (this.velAndar + this.velCorrer) / 2 && this.tem('Run')) this.laco(this.tem('Correr') ? 'Correr' : 'Run', 0.15, limitar(velocidade / this.velCorrer, 0.6, 1.6));
@@ -110,6 +126,7 @@ export class Ator {
       const d = this.destino, dx = d.x - this.pos.x, dz = d.z - this.pos.z, n = Math.hypot(dx, dz);
       if (n < 0.12) { this.destino = null; this.laco('Idle'); d.ok(true); } else this.mover(dx / n, dz / n, Math.min(d.velocidade, n / dt), dt);
     }
+    if (this.passeia && (this.semPasso += dt) > .12) { this.passeia = false; this.velPlana = 0; if (/^(Walk|Run|Correr)$/.test(this.nomeLaco)) this.laco('Idle'); }   // ninguém mais o move (parou para conversar, cena): os pés param junto
     if (this.mundo && !this.congelado) {
       this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
       const f = Math.exp(-(this.noChao ? 7 : 1.5) * dt); this.vel.x *= f; this.vel.z *= f;

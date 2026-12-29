@@ -48,7 +48,9 @@ export class Jogo {
     const e = this.entrada, livre = !this.pausado && !this.atributos?.aberto && !e?.gp && !e?.tq, m = livre && !!e && (e.emJogo || e.emTreino);   // no treino a mira fica no centro: o ponteiro continua discreto
     if (m !== this._cur) document.body.classList.toggle('cur-jogo', this._cur = m);
   }
-  desenhar() { if (this.cap?.cena) this.render.render(this.cap.cena, this.camera); }
+  desenhar() { if (this.cap?.cena) this.render.render(this.cap.cena, this.camera); this.segurarProgramas(); }
+  /** O three descarta o programa de vídeo junto com o último material que o usa; o próximo golpe igual teria de compilar tudo de novo (15 a 100 ms). Aqui cada programa fica guardado: são poucas dezenas. */
+  segurarProgramas() { const l = this.render.info.programs, s = this._programas ??= new WeakSet(); if (l.length === this._nProg && l.at(-1) === this._ultProg) return; for (const p of l) if (!s.has(p)) { s.add(p); p.usedTimes++; } this._nProg = l.length; this._ultProg = l.at(-1); }
   /** Testes: avança a simulação sem esperar o relógio (e sem desenhar). */
   async avancar(seg, dt = 1 / 30) { this.manual = true; for (let t = 0; t < seg; t += dt) { this.passo(dt); await null; } this.manual = false; }
   redimensionar() { const w = innerWidth, h = innerHeight; this.render.setPixelRatio(Math.min(devicePixelRatio, this.entrada?.tq ? 1.25 : 1.75) * (this.opcoes?.qualidade ?? 1)); this.render.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }

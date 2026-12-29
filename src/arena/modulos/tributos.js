@@ -16,7 +16,7 @@ import { Estudo } from '../luta/estudo.js';
 import { distribuirEstilos } from '../../dados/estilos.js';
 import { beiras } from '../luta/necessidades.js';
 import { FUNDO_NADO, dist, rumo } from '../luta/golpes.js';
-const LONGE = 70;
+const LONGE = 70, EM_USO = ['Idle', 'Walk', 'Run', 'Attack', 'Block', 'Aim', 'Hit', 'Roll', 'Death'];   // o pacote só cria cada animação no primeiro uso: aqui, já no carregamento
 // quantos deveriam estar vivos, por horas de jogo desde o começo (1 h ≈ 17,5 s)
 const CURVA = [[0, 24], [1.5, 22], [4.5, 17.5], [12, 15.5], [24, 12.5], [36, 9], [48, 6.2], [58, 4], [66, 2.5], [74, 1]];
 export async function instalar(partida) {
@@ -48,7 +48,7 @@ export async function instalar(partida) {
   for (const c of [partida.jogador, ...rivais.filter((x) => x.aliado)]) { for (const id of ARMAS) poe(c, id); if (c.ehJogador) for (const id of ['punhos', 'faca', 'espada']) poe(c, id, true); }
   const listas = rivais.filter((c) => !c.aliado).map((c) => { const l = c.ia.cobicadas, perto = c.ia.estilo === 'camper' ? ['arco', l.find((id) => !ITENS[id].distancia)] : l.filter((id) => !ITENS[id].distancia).slice(0, 2), q = l.map((id) => [id, false, perto.includes(id)]); if (l.includes('espada')) q.push(['espada', true, false]); return { c, q }; });
   for (const certo of [true, false]) for (let k = 0; k < 9; k++) for (const { c, q } of listas) if (q[k] && q[k][2] === certo) poe(c, q[k][0], q[k][1], certo);
-  const mexidos = new Set(); let feitos = 0; for (const { c, certo, v } of fila) { if (!certo && performance.now() - inicio > 5000) break; if (temClipes({ ...c.ator.p.config, ...v })) continue; c.ator.vestir(v); prepararClipes(c.ator); mexidos.add(c); if (++feitos % 4 === 0) await new Promise((ok) => setTimeout(ok)); }
+  const mexidos = new Set(); let feitos = 0; for (const { c, certo, v } of fila) { if (!certo && performance.now() - inicio > 5000) break; if (temClipes({ ...c.ator.p.config, ...v })) continue; c.ator.vestir(v); prepararClipes(c.ator); c.ator.p.prepareClips?.(EM_USO.filter((n) => c.ator.p.hasClip(n))); mexidos.add(c); if (++feitos % 4 === 0) await new Promise((ok) => setTimeout(ok)); }
   if (import.meta.env?.DEV) window.__carga = [Math.round(performance.now() - inicio), feitos];
   for (const c of mexidos) combate.equipar(c, c.arma);
   eventos.em('barulho', (b) => { for (const c of rivais) if (c.vivo && dist(c.pos, b.pos) < b.raio) c.ia.ouvir(b); });

@@ -92,7 +92,7 @@ body.tq.tq-atl .hud-atalhos { left: var(--ax); top: var(--ay); bottom: auto; tra
 .tq-bts.luta .r[data-c=Space] { --x: 119px; --y: 17px; } .tq-bts.luta .r[data-c=KeyQ] { --x: 95px; --y: 90px; } .tq-bts.luta .r[data-c=Mouse2] { --x: 25px; --y: 119px; } .tq-bts.luta .r[data-c=KeyR] { --x: 23px; --y: 187px; } .tq-bts.luta .r[data-c=KeyF] { --x: 88px; --y: 160px; color: #9be3c4; }
 .tq-bts:not(.luta) .tq-b.r { width: 68px !important; height: 68px !important; background: #12172b90; } .tq-topo .tq-b.r, body.tq-luta .tq-topo .tq-b.r, .tq-ed .tq-topo .tq-b.r { width: 48px; height: 48px; }
 .tq-bts .tq-b.tq-acao { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 29px; border: 0; min-height: 52px; padding: 5px 16px; } .tq-bts.luta .tq-b.tq-acao { right: calc(160px + var(--sr)); bottom: calc(100px + var(--sb)); } .tq-acao b { display: flex; align-items: center; gap: 4px; } .tq-acao b svg { width: 24px; height: 24px; }
-.tq-alav i { display: grid; place-content: center; color: #12172b; } .tq-alav i svg { width: 26px; height: 26px; opacity: .55; } .tq-alav.agachado { border-color: var(--ambar); } .tq-alav.agachado i { background: var(--ambar); } .tq-alav.agachado i svg { opacity: 1; }
+.tq-alav i { display: grid; place-content: center; color: #12172b; } .tq-alav i svg { width: 26px; height: 26px; opacity: .55; }
 .tq-ajuda svg { flex: none; width: 24px; height: 24px; }
 
 /* janela única: abas em cima, conteúdo embaixo */

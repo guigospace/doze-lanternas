@@ -1,8 +1,7 @@
 // audio.js — sons e música, tudo sintetizado (WebAudio). audio.tocar(nome, {vol, tom, pos}) e audio.musica(clima).
-const ESC = { vila: [0, 2, 3, 7, 9], trem: [0, 3, 5, 7, 10], capital: [0, 2, 4, 7, 9, 11], tensao: [0, 1, 3, 6, 7], arena: [0, 2, 3, 7, 8], noite: [0, 3, 7, 10], vitoria: [0, 2, 4, 5, 7, 9], luto: [0, 3, 5, 7, 8] };
-const MUS = { vila: [.62, 57, 'triangle'], trem: [.32, 50, 'triangle'], capital: [.26, 62, 'square'], tensao: [.42, 45, 'sawtooth'], arena: [.7, 50, 'triangle'], noite: [1.1, 45, 'sine'], vitoria: [.3, 60, 'square'], luto: [1, 52, 'sine'] };
+import { Compositor, soar, sala } from './musica.js';
 export class Audio {
-  constructor() { this.volume = 0.7; this.volMusica = 0.5; const ligar = () => { this._ctx(); this.c?.resume(); }; for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, ligar, true);   /* no celular só o fim do toque libera o som */ }
+  constructor() { this.forca = 0; this.volume = 0.7; this.volMusica = 0.5; const ligar = () => { this._ctx(); this.c?.resume(); }; for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, ligar, true);   /* no celular só o fim do toque libera o som */ }
   _ctx() {
     if (this.c || !window.AudioContext) return this.c; const c = this.c = new AudioContext();
     this.g = c.createGain(); this.g.gain.value = this.volume; const k = c.createDynamicsCompressor(); this.g.connect(k); k.connect(c.destination);
@@ -26,17 +25,20 @@ export class Audio {
   }
   /** Sons: ver SONS. dist (m) atenua. */
   tocar(nome, { vol = 1, tom = 1, dist = 0 } = {}) { const v = vol / (1 + (dist / 9) ** 2); if (v < .02 || !this.c) return; (SONS[nome] || SONS.clique)(this, v, tom * (1 + (Math.random() - .5) * .06)); }
-  /** Clima: vila, trem, capital, tensao, arena, noite, vitoria, luto ou null. */
+  /** Clima: vila, trem, capital, tensao, arena, arenaNoite, noite, vitoria, luto ou null. A troca é suave: um tema sai enquanto o outro entra. */
   musica(clima) {
-    if (clima === this.clima) return; this.clima = clima; clearInterval(this.mt); if (!clima || !this.c) return;
-    const [passo, raiz, onda] = MUS[clima] || MUS.vila, esc = ESC[clima] || ESC.vila; let n = 0, grau = 0;
+    if (clima === this.clima) return; this.clima = clima; this.forca = 0; clearInterval(this.mt); const c = this.c; if (!c) return;
+    const t = c.currentTime, velho = this.tema; this.tema = null; if (velho) { velho.gain.cancelScheduledValues(t); velho.gain.setValueAtTime(velho.gain.value, t); velho.gain.linearRampToValueAtTime(0, t + 2.2); setTimeout(() => velho.disconnect(), 5000); } if (!clima) return;
+    if (!this.eco) { this.eco = sala(c); const g = c.createGain(); g.gain.value = .5; this.eco.connect(g); g.connect(this.gm); }
+    const g = this.tema = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.5, t + (velho ? 2.6 : 1.2)); g.connect(this.gm); g.connect(this.eco);
+    const m = new Compositor(clima, { forca: () => this.forca }); let quando = t + .1;
     this.mt = setInterval(() => {
-      if (document.hidden) return; const hz = (m) => 440 * 2 ** ((m - 69) / 12), s = { saida: this.gm };
-      if (n % 8 === 0) { const b = raiz - 12 + esc[(n / 8 % 4) * 2 % esc.length]; this.nota(hz(b), passo * 7.5, { onda: 'triangle', vol: .3, ataque: .2, ...s }); this.nota(hz(b + 7), passo * 7, { onda: 'sine', vol: .14, ataque: .4, ...s }); }
-      if (Math.random() < (n % 2 ? .4 : .8)) { grau = Math.max(0, Math.min(esc.length * 2 - 1, grau + Math.round((Math.random() - .5) * 5))); this.nota(hz(raiz + esc[grau % esc.length] + 12 * Math.floor(grau / esc.length)), passo * 1.8, { onda, vol: onda === 'triangle' || onda === 'sine' ? .2 : .06, ...s }); }
-      n++;
-    }, passo * 1000);
+      if (c.state !== 'running' || document.hidden) return; if (quando < c.currentTime) quando = c.currentTime + .05;
+      while (quando < c.currentTime + .4) quando += m.andar((e) => soar(c, g, this.ruido, e, quando));
+    }, 120);
   }
+  /** Força da música agora: 0 calmo … 1 perigo de morte. A trilha sobe em um compasso e desce aos poucos. */
+  tensao(v) { this.forca = v; }
 }
 const SONS = {
   clique: (a, v, t) => a.nota(620 * t, .06, { f2: 880, onda: 'triangle', vol: .15 * v }),

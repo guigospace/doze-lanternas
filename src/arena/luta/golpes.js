@@ -107,7 +107,7 @@ export class Golpes {
       if (!ok) { this.bloquear(v, false); v.efeitos.atordoado = Math.max(v.efeitos.atordoado, .9); fx.numero(alto, 'Guarda quebrada', 'meu'); if (v.ehJogador) fx.tremer(.3); q *= .6; } else { q *= 1 - corte; origem.empurrao *= .6; origem.bloqueado = true; }
     }
     const surpresa = tipo !== 'perigo' && !v.ehJogador && !v.ciente?.(a) && Math.abs(dif(v.ator.rot, Math.atan2(dir.x, dir.z))) < 1.25;
-    if (surpresa) { q *= (a.agachado || a.ia ? 2.1 : 1.45) + nivel01(a.hab, 'furtividade') * 1.4; fx.numero({ ...alto, y: alto.y + .3 }, 'Pelas costas', 'forte'); origem.surpresa = true; }
+    if (surpresa) { q *= (a.ia || !a.correndo ? 2.1 : 1.45) + nivel01(a.hab, 'furtividade') * 1.4; fx.numero({ ...alto, y: alto.y + .3 }, 'Pelas costas', 'forte'); origem.surpresa = true; }
     if (a.contra > 0) { q *= v.ehJogador ? 1.3 : 1.6;   /* o troco de um rival dói, mas não decide a luta sozinho */ a.contra = 0; origem.contra = true; }
     if (v.efeitos.atordoado > 0) q *= 1.15;
     if (a.ehJogador && this.pontoFraco(v, f, origem)) { q *= 1.35; origem.fraco = true; fx.numero({ ...alto, y: alto.y + .55 }, 'Ponto fraco', 'forte'); }

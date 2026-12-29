@@ -15,6 +15,7 @@ export function criarComRosto(cfg, opcoes) {
   opcoes = { ...opcoes, cache: partilhado };
   return buildCharacterLOD((o) => {
     const p = createCharacter(cfg, { ...o, sources: semCabeca(o.sources) }), troca = p.updateConfig;
+    /* só a arma mudou: o corpo e os níveis distantes continuam valendo (refazer tudo custava uns 15 ms por troca) */ if (troca) p.trocarArma = (v, x = {}) => troca.call(p, v, x);
     if (troca) p.updateConfig = (v, x = {}) => troca.call(p, v, { ...x, ...(x.sources ? { sources: semCabeca(x.sources) } : {}) });
     return p;
   }, opcoes);

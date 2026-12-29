@@ -18,6 +18,8 @@ export function parentes(ctx) {
     /** O jogador perto dos quarenta: mechas grisalhas, barba (se for homem) e roupa comum do distrito. */
     eu: { ...figura(d, 'eu' + e.semente), ...c, hairColor: mix(c.hairColor, 'A09890', .25), streakColor: 'D2D2DA', accessories: c.breasts ? [] : ['beard'], headwear: 'none', gloves: 'none', rightWeapon: null, leftWeapon: null } };
 }
+/** Cadeiras em volta da mesa: [x, z, giro] de quem casou com o jogador, do mais velho, do jogador e do mais novo. */
+export const LUGARES = [[-1.5, 0, Math.PI / 2], [.5, -.92, 0], [-.5, -.92, 0], [1.5, 0, -Math.PI / 2]];
 export const MESA = [3.4, 6], BANCADA = [-3.6, 5.6];
 /** onde o mais novo se esconde: [x, z, giro, pista] */
 export const TOCAS = [[-5.3, 8.55, 0, 'Uma risada vem do varal'], [-3.5, -1.6, -1.9, 'Uma risada vem de trás da casa'], [6.3, 2.2, .6, 'Uma risada vem das caixas']];
@@ -32,7 +34,7 @@ export function lar(ob, d, { noite = false, longe = true } = {}) {
   P.caixote(ob, 5.6, 3.1, .8); P.caixote(ob, 6.5, 3.2, .8, 0, .2); P.caixote(ob, 6, 3.15, .7, .8, .1);
   for (const x of [-7, -3.7]) ob.cx(x, 0, 9, .14, 2, .14, P.MADE, { col: true }); P.corda(ob, [-7, 1.9, 9], [-3.7, 1.9, 9], .04, 'E8DCC0'); for (const [x, w, h, k] of [[-6.45, .6, .9, 0], [-5.55, 1, 1.35, 2], [-4.4, .8, 1.2, 1]]) ob.cx(x, 1.88 - h, 9, w, h, .06, mix(cor[k], 'F4EAD6', .25));
   P.mesa(ob, ...BANCADA, { w: 1.7, d: .8, h: .82, cor: '9A6E44' }); ob.em(...BANCADA, 0, () => { ob.cx(-.6, .82, .1, .16, .18, .16, cor[0]); ob.cx(-.38, .82, -.1, .16, .14, .16, 'B5613C'); ob.cx(-.02, .82, .1, .4, .03, .3, 'F4E4C4'); });
-  const [mx, mz] = MESA; P.mesa(ob, mx, mz, { w: 2.5, d: 1.2, h: .78, cor: '9A6E44' }); ob.em(mx, mz, 0, () => { for (const [x, z] of [[-.85, 0], [.85, 0], [-.45, -.36], [.45, -.36]]) { ob.cx(x, .78, z, .32, .04, .32, 'F4EAD6'); ob.cx(x, .82, z, .19, .06, .19, 'B5613C'); } ob.cx(0, .78, .2, .5, .14, .28, 'C98A4A'); ob.cx(0, .92, .2, .4, .04, .2, 'E0A860'); ob.cx(1.05, .78, .4, .16, .28, .16, '7FB0C0'); for (const [x, z, h] of [[-1.75, 0, .5], [1.75, 0, .6], [-.55, -1.1, .78], [.55, -1.1, .8]]) ob.cx(x, 0, z, .52, h, .46, P.MAD); });
+  const [mx, mz] = MESA; P.mesa(ob, mx, mz, { w: 2.5, d: 1.2, h: .78, cor: '9A6E44' }); ob.em(mx, mz, 0, () => { for (const [x, z] of [[-.85, 0], [.85, 0], [-.45, -.36], [.45, -.36]]) { ob.cx(x, .78, z, .32, .04, .32, 'F4EAD6'); ob.cx(x, .82, z, .19, .06, .19, 'B5613C'); } ob.cx(0, .78, .2, .5, .14, .28, 'C98A4A'); ob.cx(0, .92, .2, .4, .04, .2, 'E0A860'); ob.cx(1.05, .78, .4, .16, .28, .16, '7FB0C0'); for (const l of LUGARES) P.cadeira(ob, ...l); });
   for (const [x, z, k] of [[-12, -5, 1], [12, -6, 2], [-13.5, 6, 3], [13, 6, 4], [-8, -13, 5], [8, -14, 6], [-12, 14, 7], [12.5, 15, 8]]) {
     if (agua && z < -7) continue; if (d.bioma === 'ilhas') P.palmeira(ob, x, z, { h: 4, rot: k }); else if (urbano) ob.em(x * 1.15, z * 1.15, k, () => P.casa(ob, { w: 5, d: 4, cor: mix(cor[k % 3], '3A3040', .25), janela: k % 2 || noite ? 'FFC873' : '3C3A50' })); else if (nev || d.bioma === 'montanha') P.pinheiro(ob, x, z, { h: 4.5 + k % 3, neve: nev }); else if (['deserto', 'caverna'].includes(d.bioma)) P.pedra(ob, x, z, 2 + k % 3, k); else P.arvore(ob, x, z, { sem: k, esc: 1.1 }); }
   if (longe) ob.em(-15, -21, 0, () => P.farol(ob, { h: 10, faixa: cor[0], cor: cor[2], aceso: false, luzCena: false }), agua ? -.4 : 0);

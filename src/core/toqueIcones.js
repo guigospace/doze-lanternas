@@ -7,7 +7,7 @@ export const ICONES = {
   mira: svg('<circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>'),
   esquiva: svg('<path d="M3 8h9M3 12h6M3 16h9"/><path d="m14 6 6 6-6 6"/>'),
   pulo: svg('<path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/>'),
-  agacha: svg('<path d="M12 4v10M7 9.5l5 5 5-5"/><path d="M5 20h14"/>'),
+  solta: svg('<path d="M12 4v10M7 9.5l5 5 5-5"/><path d="M5 20h14"/>'),
   alvo: svg('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/>'),
   soltar: svg('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="m9 9 6 6M15 9l-6 6"/>'),
   cura: svg('<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/>'),
@@ -18,5 +18,5 @@ export const ICONES = {
 /** Ícone de cada comando. O nome desempata os que mudam de função. */
 export function icone(cod, nome = '') {
   if (cod === 'Mouse0') return nome === 'Atirar' ? ICONES.arco : ICONES.espada; if (cod === 'Mouse2') return nome === 'Mirar' ? ICONES.mira : ICONES.escudo; if (cod === 'KeyR') return nome === 'Soltar alvo' ? ICONES.soltar : ICONES.alvo;
-  return { KeyQ: ICONES.esquiva, Space: ICONES.pulo, KeyF: ICONES.cura, KeyE: ICONES.mao, KeyC: ICONES.agacha, menu: nome === 'Bolsa e pausa' ? ICONES.bolsa : ICONES.menu }[cod] || '';
+  return { KeyQ: ICONES.esquiva, Space: ICONES.pulo, KeyF: ICONES.cura, KeyE: ICONES.mao, KeyC: ICONES.solta, menu: nome === 'Bolsa e pausa' ? ICONES.bolsa : ICONES.menu }[cod] || '';
 }

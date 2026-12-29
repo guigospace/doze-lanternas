@@ -104,6 +104,12 @@ export function palanque(o, cores, { cor = MAD, w = 7, h = .9 } = {}) {
   o.cx(0, h + 3.6, -1.3, w, .18, .18, MADE); for (let i = 0; i < 10; i++) o.cx(-w / 2 + .55 + i * (w - 1.1) / 9, h + 3.6 - 1 - (i % 2) * .3, -1.28, (w - 1.1) / 9, 1 + (i % 2) * .3, .06, [b, a, c][i % 3]);
   for (const x of [-2, -.7, .7, 2]) lanternaFixa(o, x * w / 7, h + 1.9, -1.1, '6B5B52', 1.1);   // apagadas de dia: acendem na cena
 }
+/** Altura do assento da cadeira: quem senta fica com pos.y = CADEIRA. */
+export const CADEIRA = .42;
+/** Cadeira com assento, pernas e encosto. Fica no mesmo ponto e com o mesmo giro de quem senta (olha para +Z). */
+export function cadeira(o, x, z, rot = 0, { cor = '8A5A34', h = CADEIRA, y = 0 } = {}) {
+  o.em(x, z, rot, () => { const e = darken(cor, .78); o.cx(0, h - .07, -.06, .5, .07, .52, cor); for (const s of [-1, 1]) { o.cx(s * .2, 0, .15, .07, h - .07, .07, e); o.cx(s * .2, 0, -.33, .07, h + .56, .07, e); } o.cx(0, h + .14, -.33, .34, .09, .05, cor); o.cx(0, h + .36, -.33, .34, .16, .05, cor); }, y);
+}
 /** Farol do Vigilante: torre redonda com faixas, varanda e lanterna no topo. Base em (0,0), cerca de `h` m de altura. aceso = luz ligada. Olha para +Z (porta). */
 export function farol(o, { h = 9, r = 1.5, cor = 'E9E4D4', faixa = 'C8432B', base = PEDRA, topo = FERRO, luz = 'FFD27A', aceso = false, luzCena = true } = {}) {
   const disco = (y, q, alt, c, op) => { for (let i = 0; i < 4; i++) o.cx(0, y, 0, q * 2, alt, q * .83, c, { ry: i * Math.PI / 4, ...op }); }, corpo = h * .74, n = Math.max(6, Math.round(corpo / .55)), a = corpo / n;

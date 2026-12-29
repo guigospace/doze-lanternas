@@ -12,7 +12,7 @@ const MODAIS = '.cr-ficha:not(.cr-editor), .cr-sorte';
 /** Soma o movimento do mouse em 0,3 s: até um gesto lento conta, e um tremor da mesa não. */
 export function somaMouse() { let t = 0, s = 0; return (e) => { if (e.timeStamp - t > 300) s = 0; t = e.timeStamp; return (s += Math.abs(e.movementX) + Math.abs(e.movementY)) > 3; }; }
 const MORTA = .22, VIRA = .5;
-export const AJUDA_CONTROLE = [['L', 'andar'], ['L3', 'correr'], ['R', 'câmera'], ['R3', 'travar alvo'], ['A', 'pular, confirmar'], ['B', 'esquivar, voltar'], ['X', 'interagir'], ['Y', 'cura rápida'], ['RT', 'atacar (segure: forte)'], ['LT', 'mirar, bloquear'], ['LB', 'agachar'], ['RB', 'armar armadilha'], ['✚', 'atalhos 1 a 4'], ['⧉', 'bolsa (na arena) ou atributos'], ['☰', 'pausa']];
+export const AJUDA_CONTROLE = [['L', 'andar'], ['L3', 'correr'], ['R', 'câmera'], ['R3', 'travar alvo'], ['A', 'pular, confirmar'], ['B', 'esquivar, voltar'], ['X', 'interagir'], ['Y', 'cura rápida'], ['RT', 'atacar (segure: forte)'], ['LT', 'mirar, bloquear'], ['LB', 'soltar, ao escalar'], ['RB', 'armar armadilha'], ['✚', 'atalhos 1 a 4'], ['⧉', 'bolsa (na arena) ou atributos'], ['☰', 'pausa']];
 
 export class Controle {
   constructor(jogo) {

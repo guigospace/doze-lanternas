@@ -60,8 +60,8 @@ export async function instalar(partida) {
   };
   async function acender(f) {
     const chuva = mundo.clima === 'chuva' || mundo.clima === 'neve', tocha = !!S.tocha; const dif = limitar(.3 + (chuva ? .4 : 0) + S.molhado * .15 - (tocha ? .3 : 0) - H('oficio') * .2 - H('tempera') * .1, .05, 1);
-    const { qualidade, cancelado } = await trabalho(partida, chuva ? 'Acendendo o fogo na umidade' : 'Acendendo o fogo', tocha ? .8 : chuva ? 4.5 : 2.4, 'oficio', { segura: false, base: .75 - dif * .45 }); if (cancelado) return; jogo.audio.tocar('martelo', { tom: 1.6, vol: .5 });
-    if (qualidade < .4) { jogo.ui.aviso(chuva ? 'A chuva apagou o fogo. Tente de novo' : 'O fogo não pegou. Tente de novo', 'ruim', 3); partida.barulho(f.pos, 18, j()); return; }
+    const { qualidade, cancelado } = await trabalho(partida, chuva ? 'Acendendo o fogo na umidade' : 'Acendendo o fogo', tocha ? .8 : 2.4, 'oficio', { segura: false, base: .75 - dif * .45 }); if (cancelado) return; jogo.audio.tocar('martelo', { tom: 1.6, vol: .5 });
+    // o fogo sempre pega, com chuva ou não; a habilidade só faz a lenha render mais
     f.lenha = 70 + qualidade * 90; f.calor = 24; jogo.audio.tocar('fogo'); jogo.ui.aviso('Fogo aceso. Outros tributos podem ver a fumaça', 'bom'); eventos.emitir('fogo', { pos: f.pos });
   }
   S.acender = acender;
@@ -78,11 +78,11 @@ export async function instalar(partida) {
     });
   }
   S.cozinhar = (titulo) => trabalho(partida, titulo, 3, 'forrageio', { segura: false, base: .6 });
-  S.acenderTocha = async () => { if (S.tocha) { S.tocha.t += item('tochaMao').duracao; return true; } const perto = inv().fogoPerto(); if (!perto) { const { qualidade, cancelado } = await trabalho(partida, 'Acendendo a tocha', mundo.clima === 'chuva' ? 3.5 : 1.8, 'oficio', { segura: false, base: .6 }); if (cancelado || qualidade < .35) return false; } S.tocha = { t: item('tochaMao').duracao }; jogo.audio.tocar('fogo'); return true; };
+  S.acenderTocha = async () => { if (S.tocha) { S.tocha.t += item('tochaMao').duracao; return true; } const perto = inv().fogoPerto(); if (!perto) { const { cancelado } = await trabalho(partida, 'Acendendo a tocha', 1.8, 'oficio', { segura: false, base: .6 }); if (cancelado) return false; } S.tocha = { t: item('tochaMao').duracao }; jogo.audio.tocar('fogo'); return true; };
   function fogos(dt) {
     let k = 0; const p = j().pos, l = [...partida.fogos].filter((f) => f.lenha > 0 && f.malha).sort((a, b) => d2(a.pos, p) - d2(b.pos, p));
     for (const f of partida.fogos) { if (!f.malha) continue; if (f.lenha <= 0) { f.calor = 0; continue; }
-      const chuva = mundo.clima === 'chuva' && !abrigos.some((a) => d2(a.pos, f.pos) < 2.4); f.lenha -= dt * (chuva ? 2.4 : 1); f.calor = 14 + 12 * Math.min(1, f.lenha / 40); if (f.lenha <= 0) { f.calor = 0; if (d2(f.pos, p) < 25) jogo.ui.aviso('A fogueira apagou', '', 3); }
+      const chuva = mundo.clima === 'chuva' && !abrigos.some((a) => d2(a.pos, f.pos) < 2.4); f.lenha -= dt * (chuva ? 1.4 : 1); f.calor = 14 + 12 * Math.min(1, f.lenha / 40); if (f.lenha <= 0) { f.calor = 0; if (d2(f.pos, p) < 25) jogo.ui.aviso('A fogueira apagou', '', 3); }
       f.t -= dt; if (f.t <= 0) { f.t = 11; partida.barulho(f.pos, partida.noite ? 62 : 44, j()); }
       if (d2(f.pos, p) < 90) { f.em = (f.em || 0) + dt; if (f.em > .045) { f.em = 0; const a = Math.random() * 6.28, q = Math.random() * .22; chamas.emitir({ x: f.pos.x + Math.sin(a) * q, y: f.pos.y + .15, z: f.pos.z + Math.cos(a) * q, vy: 1 + Math.random(), vida: .55 + Math.random() * .3, tam: .16, cresce: -.6, cor: [0xfff2a6, 0xffc23a, 0xff7a1e, 0xd8341c][Math.floor(Math.random() * 4)] }); if (Math.random() < .28) fumaca.emitir({ x: f.pos.x, y: f.pos.y + 1, z: f.pos.z, vx: .4, vy: 1.7, vz: .15, vida: 7, tam: .22, cresce: 3.4, cor: 0x8b8f9c }); } } }
     for (const lu of luzes) { const f = l[k++]; if (f) { lu.position.set(f.pos.x, f.pos.y + .9, f.pos.z); lu.intensity = (partida.noite ? 26 : 8) * (.85 + Math.random() * .15); } else if (S.tocha && !luzes._t) { luzes._t = 1; lu.position.set(p.x, p.y + 1.7, p.z); lu.intensity = (partida.noite ? 17 : 4) * (.88 + Math.random() * .12); } else lu.intensity = 0; } luzes._t = 0;

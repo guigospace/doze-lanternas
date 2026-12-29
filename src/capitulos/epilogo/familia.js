@@ -11,7 +11,8 @@ import { Obra } from '../distrito/obra.js';
 import { montar, cenario } from './lugar.js';
 import { lanternasNoCeu } from './depois.js';
 import { lanternaDeMao, segurarE } from './gente.js';
-import { parentes, lar, MESA, BANCADA, TOCAS } from './lar.js';
+import { parentes, lar, MESA, BANCADA, TOCAS, LUGARES } from './lar.js';
+import { CADEIRA } from '../distrito/pecas.js';
 
 /** (a) O dia: brincar com o mais novo, ajudar o mais velho com a lanterna e comer todo mundo junto. */
 export async function familia(ctx) {
@@ -43,8 +44,7 @@ export async function familia(ctx) {
   });
   V(conj, 'Sentar para comer', 3.5, () => fase === 'mesa', () => { livre = false; almoco().then(fim); });
   async function almoco() {
-    await jogo.ui.cortina(true, .4); if (fora()) return; corte.comecar(); j.congelado = true; mundo.limites = null; const sentar = (a, x, z, rot, y) => { a.pos.set(mx + x, y, mz + z); a.rot = rot; a.soltar(); a.tocar('Sit', { manter: true, vel: 9 }); };
-    sentar(conj, -1.68, 0, Math.PI / 2, .1); sentar(velho, .55, -1.05, 0, .42); sentar(j, -.55, -1.05, 0, .38); sentar(novo, 1.66, 0, -Math.PI / 2, .3); jogo.camera.position.set(mx + .6, 1.9, mz + 4); jogo.ui.cortina(false, .5); jogo.audio.musica('vila');
+    await jogo.ui.cortina(true, .4); if (fora()) return; corte.comecar(); j.congelado = true; mundo.limites = null; [conj, velho, j, novo].forEach((a, i) => { const [x, z, rot] = LUGARES[i]; a.pos.set(mx + x, CADEIRA, mz + z); a.rot = rot; a.soltar(); a.tocar('Cadeira', { manter: true, vel: 9 }); }); jogo.camera.position.set(mx + .6, 1.9, mz + 4); jogo.ui.cortina(false, .5); jogo.audio.musica('vila');
     corte.camera({ pos: [mx + .7, 2.3, mz + 4], alvo: [mx, .75, mz - .3] }, { pos: [mx + .2, 2.1, mz + 3.4], alvo: [mx, .75, mz - .3] }, 14); await corte.falar(F.conj.nome, `${F.novo.nome}, deixa um pedaço para os outros.`, { ator: conj, expressao: 'happy' }); if (fora()) return;
     await corte.falar(F.novo.nome, 'Quando eu crescer, também vou ter uma lanterna com o meu nome?', { ator: novo }); if (fora()) return; conj.p.setExpression?.('sad'); j.p.setExpression?.('sad'); await corte.esperar(1.3); await corte.falar(F.conj.nome, 'Come o seu pão.', { ator: conj }); if (fora()) return;
     const c0 = luz.sol.color.clone(), c1 = new THREE.Color(def.tarde.cor), f0 = cena.background.clone(), f1 = new THREE.Color(def.tarde.fundo), i0 = luz.sol.intensity; jogo.audio.tocar('sino', { vol: .7 }); jogo.audio.musica('luto'); jogo.ui.legenda('O sino da praça começa a tocar.');
@@ -52,7 +52,7 @@ export async function familia(ctx) {
     await corte.falar(F.velho.nome, 'Está na hora.', { ator: velho }); if (fora()) return; await corte.falar(t.nome, 'Ainda dá tempo de terminar de comer.', { ator: j }); if (fora()) return; corte.pulou = false; corte.acabar(); jogador.controle = false; jogador.semCamera = true;
   }
   return {
-    cena, get livre() { return livre; }, inter, jogador, feito, get fase() { return fase; },
+    cena, almoco, get livre() { return livre; }, inter, jogador, feito, get fase() { return fase; },
     async rodar() {
       if (ctx.curto) { corte.comecar(); corte.acabar(); jogador.cam.giro = Math.PI; livre = true; objetivo(); await pronto; return; }   // página de minigames: sem a abertura
       jogo.entrada.bloquear('cena', true); jogador.semCamera = true; jogo.audio.musica('vila'); jogo.camera.position.set(6, 5, 17); jogo.camera.lookAt(0, 1.4, 3); await jogo.ui.capitulo('Epílogo', 'Dezoito anos depois', `${d.mentor.nome} voltou a treinar os tributos, e você pôde ficar em casa com ${F.conj.nome} e ${F.velho.ela && F.novo.ela ? 'as suas filhas' : 'os seus filhos'}, ${F.velho.nome} e ${F.novo.nome}.`, 6); if (fora()) return;

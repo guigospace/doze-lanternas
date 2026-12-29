@@ -29,7 +29,7 @@ export async function escolherLuta(jogo, op, { voltar = 'Agora não' } = {}) {
     <div class="rg-fim"><button class="botao brasa" data-a="lutar">Lutar</button><button class="botao" data-a="sair">${voltar}</button></div>`;
   return await painel(jogo, 'rg-menu', html, { esc: 'sair', aoMexer: (k, v) => { op[k] = k === 'quantos' ? +v : k === 'escudo' ? v === '1' : v; } }) === 'lutar';
 }
-export const COMANDOS = [['Botão esquerdo', 'atacar; segure para o golpe forte'], ['Botão direito', 'bloquear; no último instante, apara'], ['Q', 'esquivar'], ['R', 'travar o alvo'], ['Shift', 'correr'], ['Espaço', 'pular'], ['C', 'agachar']];
+export const COMANDOS = [['Botão esquerdo', 'atacar; segure para o golpe forte'], ['Botão direito', 'bloquear; no último instante, apara'], ['Q', 'esquivar'], ['R', 'travar o alvo'], ['Shift', 'correr'], ['Espaço', 'pular']];
 export const ajuda = (jogo) => (jogo.entrada.tq || jogo.entrada.gp ? '' : `<div class="rg-ajuda">${COMANDOS.map(([t, x]) => `<span><b class="tecla fixo">${t}</b> ${x}</span>`).join('')}</div>`);
 /** Devolve 'continuar', 'denovo', 'mudar', 'opcoes' ou 'sair'. */
 export const pausa = (jogo) => painel(jogo, 'rg-pausa', () => `<h2>Treino parado</h2>${ajuda(jogo)}<div class="rg-pilha"><button class="botao brasa" data-a="continuar">Continuar</button><button class="botao" data-a="denovo">Recomeçar</button><button class="botao" data-a="mudar">Mudar a luta</button><button class="botao" data-a="opcoes">Som e opções</button><button class="botao" data-a="sair">Sair do ringue</button></div>`, { esc: 'continuar' });

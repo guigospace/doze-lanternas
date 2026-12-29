@@ -10,7 +10,7 @@ export class Jogador {
     this.ator = new Ator(config || jogo.estado.tributo.config, { mundo, cena, x, z, rot });
     this.cam = new CameraTerceira(jogo, camera); this.cam.giro = rot;
     this.controle = true;      // false: cenas mandam no corpo
-    this.multVel = 1; this.podeCorrer = true; this.podePular = true; this.passo = 0; this.agachado = false;
+    this.multVel = 1; this.podeCorrer = true; this.podePular = true; this.passo = 0;
     jogo.entrada.usarPonteiro(true);
   }
   get pos() { return this.ator.pos; }
@@ -29,8 +29,8 @@ export class Jogador {
     if (this.controle) {
       const d = e.direcao(), f = this.cam.frente(new THREE.Vector3());
       const dx = f.x * d.y - f.z * d.x, dz = f.z * d.y + f.x * d.x, anda = d.x || d.y;
-      this.correndo = !!anda && this.podeCorrer && !this.agachado && e.segurando('ShiftLeft');
-      const vel = anda ? (this.correndo ? 5.2 : (this.agachado ? 1.3 : 2.6) * e.forca) * this.multVel : 0;
+      this.correndo = !!anda && this.podeCorrer && e.segurando('ShiftLeft');
+      const vel = anda ? (this.correndo ? 5.2 : 2.6 * e.forca) * this.multVel : 0;
       const vira = this.acompanhar(dt, vel > .05, !e.bloqueada && !a.acao?.manter); a.mover(dx, dz, vel, dt, { animar: !vira }); if (vira) a.laco('Walk', .15, .9);
       if (this.podePular && e.pressionou('Space') && a.noChao && !a.acao) { a.pular(); this.jogo.audio.tocar('pulo'); }
       if (anda && a.noChao) { this.passo += vel * dt; if (this.passo > (this.correndo ? 1.7 : 0.95)) { this.passo = 0; this.jogo.audio.tocar('passo'); } }
