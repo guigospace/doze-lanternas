@@ -1,5 +1,5 @@
 // inventario.js — bolsa com espaços e pilhas, equipar, sacos no chão, saque (segurar E) e fabricação com minijogo.
-import { ITENS, RECEITAS, item } from '../../dados/itens.js';
+import { ITENS, RECEITAS, item, duasMaos } from '../../dados/itens.js';
 import { distrito } from '../../dados/distritos.js';
 import { uniformeArena } from '../../dados/tributos.js';
 import { criarTela } from '../vida/telaInventario.js';
@@ -24,6 +24,7 @@ export async function instalar(partida) {
   const inv = {
     espacos: Array(BASE).fill(null), pista: '', mochila: false,
     get arma() { return eq.arma?.id ?? null; }, get escudo() { return eq.escudo?.id ?? null; }, get roupa() { return eq.roupa?.id ?? null; },
+    get tochaAcesa() { return !!vida()?.tocha; },
     entrada: (s) => eq[s], equipado: (e) => e === eq.arma || e === eq.escudo || e === eq.roupa,
     durMax: (e) => (item(e.id).durabilidade ?? 60) * (.6 + (e.q ?? .5) * .8),
     contar: (id) => inv.espacos.reduce((s, e) => s + (e?.id === id ? e.n : 0), 0),
@@ -66,10 +67,12 @@ export async function instalar(partida) {
     },
     /** Tira da bolsa e deixa no baú (ou no corpo). */
     deixarEm(lista, i) { const e = inv.espacos[i]; if (!e) return; tirar(i); lista.push(e); mudou(); },
-    verbo(e) { if (!e) return null; const d = item(e.id); if (inv.equipado(e)) return d.tipo === 'roupa' ? 'Tirar' : 'Guardar'; return { arma: 'Empunhar', roupa: 'Vestir', comida: 'Comer', agua: 'Beber', cura: 'Aplicar', luz: 'Acender', armadilha: 'Armar' }[d.tipo] || (d.posiciona ? 'Montar' : e.id === 'cantil' ? 'Encher' : null); },
-    demorado: (e) => !!e && (['cura', 'armadilha', 'luz'].includes(item(e.id).tipo) || !!item(e.id).posiciona),
+    verbo(e) { if (!e) return null; const d = item(e.id); if (inv.equipado(e)) return d.tipo === 'roupa' ? 'Tirar' : 'Guardar'; return { arma: 'Empunhar', roupa: 'Vestir', comida: 'Comer', agua: 'Beber', cura: 'Aplicar', luz: inv.tochaAcesa ? 'Apagar' : 'Acender', armadilha: 'Armar' }[d.tipo] || (d.posiciona ? 'Montar' : e.id === 'cantil' ? 'Encher' : null); },
+    demorado: (e) => !!e && (['cura', 'armadilha'].includes(item(e.id).tipo) || item(e.id).tipo === 'luz' && !inv.tochaAcesa && !inv.escudo && !duasMaos(inv.arma) || !!item(e.id).posiciona),
     equipar(e) {
       const d = item(e.id), s = d.tipo === 'roupa' ? 'roupa' : d.mao === 'esquerda' ? 'escudo' : 'arma', c = comb();
+      if (s === 'arma' && eq.arma !== e && duasMaos(e.id) && vida()?.tocha) { jogo.audio.tocar('erro'); return jogo.ui.aviso(`Apague a tocha primeiro: ${d.nome} ocupa as duas mãos`, 'ruim', 3.5); }
+      if (s === 'escudo' && eq.escudo !== e && vida()?.tocha) { jogo.audio.tocar('erro'); return jogo.ui.aviso('Apague a tocha primeiro: o escudo vai na mão esquerda', 'ruim', 3.5); }
       if (eq[s] === e) eq[s] = null; else eq[s] = e;
       if (s === 'roupa') { const x = eq.roupa ? item(eq.roupa.id) : null; j().armadura = (x?.armadura || 0) * (.8 + (eq.roupa?.q ?? .5) * .4); const u = uniformeArena(distrito(j().ficha.distrito)); j().ator.vestir?.(x ? (eq.roupa.id === 'capa' ? { top: 'mantle', topColor1: '7A5533' } : { top: 'doublet', topColor1: '6E5433' }) : { top: u.top, topColor1: u.topColor1 }); c?.equipar?.(j(), j().arma); }
       else if (s === 'escudo') { if (eq.escudo && !c?.equipar) j().ator.vestir({ leftWeapon: 'shield' }); else c?.equipar?.(j(), eq.escudo ? 'escudo' : 'semEscudo'); if (!eq.escudo && !c?.equipar) { j().escudo = null; j().ator.vestir({ leftWeapon: null }); } }
@@ -84,7 +87,7 @@ export async function instalar(partida) {
       if (d.tipo === 'comida') { if (vida()?.comer) { vida().comer(e.id, e.q); um(); } return; }
       if (d.tipo === 'agua') { if (vida()?.beber) { vida().beber(e.id, e.q); um(); if (d.vira) inv.dar(d.vira); } return; }
       if (d.tipo === 'cura') return curar(e, um);
-      if (d.tipo === 'luz') { if (await vida()?.acenderTocha?.(e)) um(); return; }
+      if (d.tipo === 'luz') { return vida()?.usarTocha?.(); }
       if (d.tipo === 'armadilha') return partida.modulos.perigos?.armarJogador?.(e.id);
       if (d.posiciona) { if (await vida()?.montar?.(e.id, e.q)) um(); return; }
       if (e.id === 'cantil') return vida()?.encher?.();
@@ -147,11 +150,11 @@ export async function instalar(partida) {
     um(); const p = j(); p.curar(d.vida * (1 + m * .9) * (.8 + (e.q ?? .5) * .4)); if (d.estanca) p.efeitos.sangrando = 0; if (d.curaVeneno) p.efeitos.veneno = 0; jogo.audio.tocar('bom');
   }
   /** Abre a tela de saque: de um lado a bolsa, do outro o que há no baú ou no corpo. Só sai o que o jogador escolher. */
-  async function vasculhar(lista, nome, aoFechar, dur = .7) {
+  async function vasculhar(lista, nome, aoFechar, dur = .7, aoAbrir = null) {
     if (dur) { partida.barulho(j().pos, 14, j()); jogo.audio.tocar('passo', { tom: .6 }); const x = await canal(partida, { texto: 'Abrindo…', dur }); if (!x.fim) return; }
-    await tela.abrirSaque(nome, lista); aoFechar?.();
+    aoAbrir?.(); await tela.abrirSaque(nome, lista); aoFechar?.();
   }
-  for (const cx of partida.mundo.caixas || []) { const pt = partida.interacoes.add({ pos: cx.pos, raio: 2, quando: () => !partida.ocupado && !cx.vazia && conteudo(cx).length > 0, texto: () => ['', 'Abrir caixa', 'Abrir caixa boa', 'Abrir caixa rara'][cx.qualidade || 1], acao: () => vasculhar(conteudo(cx), ['', 'Caixa', 'Caixa boa', 'Caixa rara'][cx.qualidade || 1], () => { if (!conteudo(cx).length) { cx.vazia = true; if (cx.malha?.scale) { cx.malha.scale.y *= .45; } } }) }); pontos.push(pt); }
+  for (const cx of partida.mundo.caixas || []) { const pt = partida.interacoes.add({ pos: cx.pos, raio: 2, quando: () => !partida.ocupado && !cx.vazia && conteudo(cx).length > 0, texto: () => (cx.aberta ? 'Ver o que sobrou na caixa' : ['', 'Abrir caixa', 'Abrir caixa boa', 'Abrir caixa rara'][cx.qualidade || 1]), acao: () => vasculhar(conteudo(cx), ['', 'Caixa', 'Caixa boa', 'Caixa rara'][cx.qualidade || 1], () => { if (!conteudo(cx).length) cx.vazia = true; }, cx.aberta ? .25 : .7, () => cx.abrir?.()) }); pontos.push(pt); }
   eventos.em('morte', ({ quem }) => {
     if (quem.ehCriatura || quem.ehJogador) return; const t = [];
     const extra = quem.itens || quem.inventario?.espacos || []; for (const x of extra) if (x) t.push(typeof x === 'string' ? { id: x, n: 1 } : { id: x.id, n: x.n || 1 });
@@ -167,7 +170,7 @@ export async function instalar(partida) {
     if (!j().vivo || partida.terminada) return tela.fechar();
     tela.vigiar();
     if (tela.aberta) {
-      if (e.pressionou('KeyR', true)) { e.consumir('KeyR'); tela.pegarIguais(); } if (e.pressionou('KeyG', true)) tela.organizar();
+      if (e.pressionou('KeyR', true)) { e.consumir('KeyR'); tela.pegarIguais(); } if (tela.saque && e.pressionou('KeyE', true)) { e.consumir('KeyE'); tela.pegarTudo(); if (!tela.aberta) return; } if (e.pressionou('KeyG', true)) tela.organizar();
       for (let i = 0; i < 6; i++) if (e.pressionou('Digit' + (i + 1), true)) tela.atalho(i);
       if (e.pressionou('Tab', true)) { e.consumir('Tab'); tela.fechar(); } else if (e.pressionou('Escape', true)) tela.voltar(); return;
     }

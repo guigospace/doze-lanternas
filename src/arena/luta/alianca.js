@@ -20,7 +20,7 @@ const PEDIDOS = {
   sede: { icone: '💧', nome: 'com sede', itens: ['cantilLimpo', 'cantilSujo'], falas: ['Tô com muita sede. Você tem água?', 'Minha boca tá seca. Sobrou água no cantil?', 'Preciso beber alguma coisa logo.'] },
   fome: { icone: '🍖', nome: 'com fome', itens: COMIDA, falas: ['Tô com fome. Tem alguma coisa pra comer?', 'Não como nada faz tempo. Você tem comida?', 'Minha barriga tá roncando. Divide comigo?'] },
   frio: { icone: '🥶', nome: 'com frio', itens: ['tochaMao', 'capa'], falas: ['Tô congelando. Você tem uma tocha ou uma capa?', 'Que frio! Tem alguma coisa pra me esquentar?'] },
-  arma: { icone: '🗡️', nome: 'sem arma', itens: ARMAS, falas: ['Eu tô sem arma. Tem alguma sobrando?', 'Só com as mãos eu não ajudo muito. Você tem outra arma?'] },
+  arma: { icone: '🗡', nome: 'sem arma', itens: ARMAS, falas: ['Eu tô sem arma. Tem alguma sobrando?', 'Só com as mãos eu não ajudo muito. Você tem outra arma?'] },
   flecha: { icone: '➶', nome: 'sem flechas', itens: ['flecha'], falas: ['Minhas flechas acabaram. Você tem algumas?', 'Sem flecha, esse arco não serve de nada. Tem alguma aí?'] },
 };
 const ICONE = { sede: '💧', fome: '🍖', bau: '📦', frio: '🔥', cura: '🌿' };
@@ -106,13 +106,13 @@ export class Aliancas {
     if (!c.vivo || !c.aliado) return; if (r?.startsWith?.('dar:')) this.dar(c, p, r.slice(4)); if (r === 'fica') { ia.parado = !ia.parado; this.balao(c, '', { tipo: 'amigo', texto: ia.parado ? 'Tá, eu espero aqui.' : 'Vamos.', dur: 2 }); } if (r === 'fim') this.romper(c, 'acordo');
   }
   /** Rival quase morto pede para viver: poupar sempre agrada; às vezes ele aceita vir junto. */
-  podeRender(c) { const ia = c.ia; return !ia.rendeu && !c.bando && !this.fase && this.partida.tributosVivos.length > 3 && dist(c.pos, this.partida.jogador.pos) < 7 && this.r.chance(.3 + .5 * ia.p.cautela); }
+  podeRender(c) { const ia = c.ia; return !ia.rendeu && !ia.furia && !c.bando && !this.fase && this.partida.tributosVivos.length > 3 && dist(c.pos, this.partida.jogador.pos) < 7 && this.r.chance(.3 + .5 * ia.p.cautela); }
   async poupar(c) {
     const ia = c.ia, vaga = this.aliados.length < MAX_ALIADOS && this.partida.tributosVivos.length > 5 && propensao(c.ficha) > .25; ia.falando = true; let r; try { r = await this.jogo.ui.dialogo(c.nome, 'Por favor, não me mata! Eu vou embora e você nunca mais me vê.', { ator: c.ator, expressao: 'surprised', escolhas: [{ texto: 'Vai embora. Eu não vou te atacar.', valor: 'vai' }, ...(vaga ? [{ texto: 'Vem comigo. A gente se ajuda.', valor: 'vem' }] : [])] }); } finally { ia.falando = false; } if (!c.vivo || ia.estado !== 'render') return; this.soltarRendido(c);
     if (r === 'vem') { const x = barradoPor(this.jogo.estado, c.ficha.id), contra = x && this.jogo.estado.elenco.find((t) => t.id === x); if (this.r.chance(chanceDeAlianca(this.jogo.estado, c.ficha, .3))) this.aliar(c); else this.balao(c, '', { tipo: 'medo', texto: contra ? `Com ${contra.nome} do seu lado? Não dá.` : 'Obrigado, mas eu prefiro ir só.', dur: 3 }); }
   }
   soltarRendido(c) { const ia = c.ia; ia.grato = true; ia.rancor.delete(this.partida.jogador); this.partida.eventos.emitir('poupou', { quem: c }); this.publico('poupou'); ia.muda('dispersar', { destino: ia.longeDe(this.partida.jogador.pos, 50) }); this.balao(c, '', { tipo: 'amigo', texto: falar(this.jogo, 'arena.rival.grato', { nome: c.nome, jogador: this.partida.jogador.nome }, 'Obrigado. Eu não vou esquecer isso.'), dur: 3 }); }
-  render(ia, dt) { const { c } = ia, j = this.partida.jogador, a = c.ator; a.mover(0, 0, 0, dt, { animar: false }); a.laco('Agachado', .2); a.rot = girarPara(a.rot, rumo(c.pos, j.pos), 8, dt); if (!ia.falando) { this.balao(c, '🏳️', { tipo: 'medo', texto: ia.suplica ||= falar(this.jogo, 'arena.rival.suplica', { nome: c.nome }, 'Por favor, me deixa ir!'), dur: .3 }); if (ia.t > 9 || dist(c.pos, j.pos) > 14) this.soltarRendido(c); } }
+  render(ia, dt) { const { c } = ia, j = this.partida.jogador, a = c.ator; a.mover(0, 0, 0, dt, { animar: false }); a.laco('Rendido', .2); a.rot = girarPara(a.rot, rumo(c.pos, j.pos), 8, dt); if (!ia.falando) { this.balao(c, '🏳', { tipo: 'medo', texto: ia.suplica ||= falar(this.jogo, 'arena.rival.suplica', { nome: c.nome }, 'Por favor, me deixa ir!'), dur: .3 }); if (ia.t > 9 || dist(c.pos, j.pos) > 14) this.soltarRendido(c); } }
   // ---- companhia
   /** Estado 'acenar': para, acena, fala e vem correndo. */
   chegando(ia, dt, anda) {
@@ -182,7 +182,7 @@ export class Aliancas {
     const ia = c.ia, l = this.partida.modulos.inventario.olhar(x), nota = (id) => ia.valor(id); let achou = false; const pega = (f) => { const i = l.findIndex(f); if (i < 0) return null; achou = true; return l.splice(i, 1)[0]; };
     const melhor = l.filter((e) => ARMAS.includes(e.id)).sort((p, q) => nota(q.id) - nota(p.id)).find((e) => ia.pronta(e.id) && nota(e.id) > (c.arma === 'punhos' ? 0 : nota(c.arma) * 1.15)); if (melhor) { pega((e) => e === melhor); const velha = c.arma; if (ITENS[melhor.id].distancia) { ia.reserva = velha === 'punhos' ? 'punhos' : velha; ia.flechas = Math.max(ia.flechas, 8); } this.partida.modulos.combate.equipar(c, melhor.id); if (velha !== 'punhos' && !ITENS[melhor.id].distancia) l.push({ id: velha, n: 1, q: .5 }); }
     if (c.dadosArma.distancia && ia.flechas < 12) { const f = pega((e) => e.id === 'flecha'); if (f) ia.flechas += f.n; } if (ia.sup < 75 && pega((e) => COMIDA.includes(e.id))) ia.sup = 100; if (ia.corpo.sede < 75 && pega((e) => PEDIDOS.sede.itens.includes(e.id))) ia.corpo.sede = 100;
-    if (c.vida < c.vidaMax * .7) { const e = pega((y) => PEDIDOS.cura.itens.includes(y.id)); if (e) { c.curar(ITENS[e.id].vida * 1.6); c.efeitos.sangrando = 0; } } if (!l.length) { x.vazia = true; if (x.malha?.scale) x.malha.scale.y *= .45; } ia.pulou = [...(ia.pulou || []), { x: x.pos.x, z: x.pos.z }].slice(-6); return achou;
+    if (c.vida < c.vidaMax * .7) { const e = pega((y) => PEDIDOS.cura.itens.includes(y.id)); if (e) { c.curar(ITENS[e.id].vida * 1.6); c.efeitos.sangrando = 0; } } x.abrir?.(); if (!l.length) x.vazia = true; ia.pulou = [...(ia.pulou || []), { x: x.pos.x, z: x.pos.z }].slice(-6); return achou;
   }
   /** Marcador sobre a cabeça de cada aliado, visível através de tudo; fora da tela, quem aponta é a seta do painel. */
   marcar() {

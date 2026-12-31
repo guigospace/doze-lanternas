@@ -3,14 +3,22 @@ import * as THREE from 'three';
 import { Voxels, color, hash, noise, materials } from 'guigo-voxel-engine';
 import { Mundo } from '../../core/mundo.js';
 import { create } from '../../core/objetos.js';
+import { gerar, LEVE } from '../../core/cenario.js';
 
 const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
 const _v = new THREE.Vector3(), _n = new THREE.Matrix3(), CACHE = new Map();
-const novo = () => ({ P: [], N: [], C: [], I: [] });
-function malhaDe(b, tam, sombra = true) {   // b = [iluminado, brilho]
-  const n0 = b[0].P.length / 3, geo = new THREE.BufferGeometry(), junta = (k) => new THREE.Float32BufferAttribute(new Float32Array([...b.map((x) => x[k].length)].reduce((s, x) => s + x, 0)), 3);
-  for (const [nome, k] of [['position', 'P'], ['normal', 'N'], ['color', 'C']]) { const a = junta(k); a.array.set(b[0][k], 0); a.array.set(b[1][k], b[0][k].length); geo.setAttribute(nome, a); }
-  const idx = new Uint32Array(b[0].I.length + b[1].I.length); idx.set(b[0].I, 0); for (let i = 0; i < b[1].I.length; i++) idx[b[0].I.length + i] = b[1].I[i] + n0;
+/** Lista numérica que cresce sem lixo: os cenários juntam milhões de números. */
+class Lista {
+  constructor(T) { this.a = new T(384); this.length = 0; }
+  cabe(n) { const t = this.length + n; if (t > this.a.length) { const b = new this.a.constructor(Math.max(t, this.a.length * 2)); b.set(this.a.subarray(0, this.length)); this.a = b; } return this.a; }
+  push(...v) { const a = this.cabe(v.length); for (let i = 0; i < v.length; i++) a[this.length++] = v[i]; }
+  get v() { return this.a.subarray(0, this.length); }
+}
+export const novo = () => ({ P: new Lista(Float32Array), N: new Lista(Float32Array), C: new Lista(Float32Array), I: new Lista(Uint32Array) });
+export function malhaDe(b, tam, sombra = true) {   // b = [iluminado, brilho]
+  const n0 = b[0].P.length / 3, geo = new THREE.BufferGeometry(), junta = (k) => new THREE.BufferAttribute(new Float32Array(b[0][k].length + b[1][k].length), 3);
+  for (const [nome, k] of [['position', 'P'], ['normal', 'N'], ['color', 'C']]) { const a = junta(k); a.array.set(b[0][k].v, 0); a.array.set(b[1][k].v, b[0][k].length); geo.setAttribute(nome, a); }
+  const idx = new Uint32Array(b[0].I.length + b[1].I.length); idx.set(b[0].I.v, 0); for (let i = 0, a = b[1].I.a; i < b[1].I.length; i++) idx[b[0].I.length + i] = a[i] + n0;
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   if (b[0].I.length) geo.addGroup(0, b[0].I.length, 0); if (b[1].I.length) geo.addGroup(b[0].I.length, b[1].I.length, 1);
   geo.computeBoundingSphere(); geo.computeBoundingBox();
@@ -42,15 +50,22 @@ export class Obra {
   }
   /** Geometria do motor (com grupos liso/brilho) na posição local. */
   geo(g, x = 0, y = 0, z = 0, rot = 0, esc = 1) {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rot, 0)), new THREE.Vector3(esc, esc, esc)).premultiply(this.M), p = this.ponto(x, y, z);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rot, 0)), Array.isArray(esc) ? new THREE.Vector3(...esc) : new THREE.Vector3(esc, esc, esc)).premultiply(this.M), p = this.ponto(x, y, z);
     const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, I = g.index.array; _n.getNormalMatrix(m);
+    const e = m.elements, n = _n.elements;
     for (const gr of g.groups) {
-      const b = this._balde(p, gr.materialIndex === 1), mapa = new Map();
+      const b = this._balde(p, gr.materialIndex === 1), mapa = new Int32Array(P.length / 3).fill(-1), oi = b.I.cabe(gr.count), max = Math.min(P.length, gr.count * 3), op = b.P.cabe(max), on = b.N.cabe(max), oc = b.C.cabe(max); let v = b.P.length, w = b.I.length;
       for (let i = gr.start; i < gr.start + gr.count; i++) {
-        const k = I[i]; let j = mapa.get(k);
-        if (j === undefined) { j = b.P.length / 3; mapa.set(k, j); _v.fromArray(P, k * 3).applyMatrix4(m); b.P.push(_v.x, _v.y, _v.z); _v.fromArray(N, k * 3).applyMatrix3(_n).normalize(); b.N.push(_v.x, _v.y, _v.z); b.C.push(C[k * 3], C[k * 3 + 1], C[k * 3 + 2]); }
-        b.I.push(j);
+        const k = I[i]; let j = mapa[k];
+        if (j < 0) {
+          j = mapa[k] = v / 3; const q = k * 3, x = P[q], y = P[q + 1], z = P[q + 2], nx = N[q], ny = N[q + 1], nz = N[q + 2];
+          op[v] = e[0] * x + e[4] * y + e[8] * z + e[12]; op[v + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; op[v + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          const a = n[0] * nx + n[3] * ny + n[6] * nz, c = n[1] * nx + n[4] * ny + n[7] * nz, d = n[2] * nx + n[5] * ny + n[8] * nz, h = 1 / (Math.sqrt(a * a + c * c + d * d) || 1); on[v] = a * h; on[v + 1] = c * h; on[v + 2] = d * h;
+          oc[v] = C[q]; oc[v + 1] = C[q + 1]; oc[v + 2] = C[q + 2]; v += 3;
+        }
+        oi[w++] = j;
       }
+      b.P.length = b.N.length = b.C.length = v; b.I.length = w;
     } return this;
   }
   /** Peça em voxels, guardada em cache pela chave: vox('nome', v => v.box(...), {x,y,z,rot,esc,tam}). */
@@ -63,6 +78,30 @@ export class Obra {
     const k = nome + JSON.stringify(op) + f; if (!CACHE.has(k)) { const m = create(nome, op); CACHE.set(k, f === 1 ? m.geometry : null); if (f > 1) CACHE.set(k, niveis(nome, op, f)); }
     return this.geo(CACHE.get(k), x, y, z, rot, esc);
   }
+  /**
+   * Peça do guigo-voxel-world-creator (catálogo em skills/voxel-world-creator/references/catalog.md do pacote).
+   * y: base; sem y, assenta no chão (na raiz da obra). f: redução do detalhe. oco: mantém o interior. larg/alt/fundo: estica até essa medida (m).
+   * col: 'fina' = caixas da peça (padrão) | [w, d, h] = uma caixa só | número = cilindro desse raio | false. luz: acende as luzes da peça.
+   */
+  asset(id, params = {}, { x = 0, y = null, z = 0, rot = 0, esc = 1, f = 1, oco = false, col = 'fina', res = .5, luz = false, gira = true, afunda = 0 } = {}) {
+    const chao = y ?? (this.pilha.length || !this.mundo ? 0 : this.mundo.alturaEm(x, z)), E = Array.isArray(esc) ? esc : [esc, esc, esc];
+    this.em(x, z, rot, () => {
+      for (const q of gerar(id, params, { f: LEVE && f < 2 ? 2 : f, oco })) {
+        const M = q.modelo, e = [E[0] * q.esc, E[1] * q.esc, E[2] * q.esc]; this.geo(M.geo, q.x * E[0], q.y * E[1], q.z * E[2], q.rot, e);
+        if (col === 'fina') this.em(q.x * E[0], q.z * E[2], q.rot, () => { for (const b of M.caixas(res)) this.col((b.min[0] + b.max[0]) / 2 * e[0], (b.min[2] + b.max[2]) / 2 * e[2], (b.max[0] - b.min[0]) * e[0], (b.max[2] - b.min[2]) * e[2], { base: b.min[1] * e[1] - (b.min[1] < .1 ? 1 : 0), topo: b.max[1] * e[1] }); }, q.y * E[1]);
+        if (luz) for (const a of M.ancoras) if (a.kind === 'light') this.em(q.x * E[0], q.z * E[2], q.rot, () => this.luz(a.position[0] * e[0], a.position[1] * e[1], a.position[2] * e[2]), q.y * E[1]);
+        for (const g of M.giros) this.em(q.x * E[0], q.z * E[2], q.rot, () => this._giro(g, e, gira), q.y * E[1]);
+      }
+      if (Array.isArray(col)) this.col(0, 0, col[0], col[1], { base: -2, topo: col[2] }); else if (typeof col === 'number') this.colC(0, 0, col, { base: -2, topo: 8 });
+    }, chao - afunda); return this;
+  }
+  /** Parte que gira sozinha (pás do moinho, roda-d'água): malha própria, com o eixo no centro dela. */
+  _giro(g, e, gira) {
+    const c = g.centro; if (!gira || !this.cena) return this.geo(g.geo, 0, 0, 0, 0, e);
+    const grupo = new THREE.Group(), m = new THREE.Mesh(g.geo, materials(this.tam)), o = new THREE.Group(); m.position.set(-c[0], -c[1], -c[2]); m.castShadow = m.receiveShadow = true; o.add(m); grupo.add(o);
+    grupo.position.copy(this.ponto(c[0] * e[0], c[1] * e[1], c[2] * e[2])); grupo.rotation.y = this.rot; grupo.scale.set(...e); this.cena.add(grupo); m.userData.fixa = true;
+    this.vivas.push({ m, anima: (_, t) => { o.rotation[g.eixo] = t * g.vel; } });
+  }
   col(x, z, w, d, { base = -1e3, topo = 1e3, rot = 0 } = {}) { if (!this.mundo) return null; const p = this.ponto(x, base, z), t = this.ponto(x, topo, z); return this.mundo.caixa(p.x, p.z, w, d, { base: p.y, topo: t.y, rot: this.rot + rot }); }
   colC(x, z, r, { base = -1e3, topo = 1e3 } = {}) { if (!this.mundo) return null; const p = this.ponto(x, base, z), t = this.ponto(x, topo, z); return this.mundo.circulo(p.x, p.z, r, { base: p.y, topo: t.y }); }
   luz(x, y, z, cor = 0xffa040, forca = 14, dist = 10) { const p = this.ponto(x, y, z); this.luzes.push({ p, cor, forca, dist }); return this; }
@@ -74,7 +113,7 @@ export class Obra {
   unica(sombra = true) { const b = this.baldes.get('u') || [novo(), novo()]; return malhaDe(b, this.tam, sombra); }
   finalizar(sombra = true) { this.malhas = [...this.baldes.values()].map((b) => { const m = malhaDe(b, this.tam, sombra); this.cena.add(m); return m; }); this.baldes.clear(); return this; }
   atualizar(dt) { this.t += dt; for (const v of this.vivas) v.anima(v.m, this.t, dt); }
-  dispose() { for (const m of this.malhas || []) m.geometry.dispose(); for (const v of this.vivas) v.m.geometry.dispose(); }
+  dispose() { for (const m of this.malhas || []) m.geometry.dispose(); for (const v of this.vivas) if (!v.m.userData.fixa) v.m.geometry.dispose(); }
 }
 import { levels } from '../../core/objetos.js';
 const niveis = (nome, op, f) => levels(nome, op, [[f, 99, true]])[0].geometry;
@@ -127,7 +166,7 @@ export function terreno(cena, mundo, { cor, lado, perto = 26, longe = 84, sombra
 }
 
 /** Água com ondas quadradas. */
-export function aguaVoxel(cena, y, cor, { tam = 170, opacidade = .82, brilho = 'FFFFFF' } = {}) {
+export function aguaVoxel(cena, y, cor, { tam = 900, opacidade = .82, brilho = 'FFFFFF' } = {}) {
   const u = { value: 0 }, m = new THREE.MeshStandardMaterial({ color: '#' + cor, roughness: .3, metalness: .15, transparent: true, opacity: opacidade });
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = u; s.uniforms.uB = { value: new THREE.Color('#' + brilho) };

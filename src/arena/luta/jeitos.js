@@ -51,7 +51,7 @@ export const Jeitos = {
     const { c, partida: P, jogo: J } = ia, j = P.jogador; if (ia.odio && !ia.odio.vivo) { ia.odio = null; c.furioso = false; } const perto = !c.distante && dist(c.pos, j.pos) < 30;
     if (ia.odio === j && perto && ia.visto.has(j) && Math.floor(ia.t) % 4 === 0) ia.fx.sinal(c, '💢', { tipo: 'raiva', texto: c.furioso ? 'Furioso' : 'Quer vingança', dur: 1.3 }); if (ia.levou > J.tempo && perto) ia.fx.sinal(c, '🧤', { tipo: 'alerta', texto: 'Roubou você', dur: 1.2 });
     const p = ia.estilo === 'protetor' && !c.aliado ? ia.parceiro : null; if (!p?.vivo || c.distante || J.tempo - (p.tempoAtaque ?? -99) > 3) return; const v = p.ultimoAtacante;
-    if (v?.vivo && v !== ia.alvo && ia.hostil(v) && dist(v.pos, c.pos) < 40 && !ia.corpo.grave && c.vida > c.vidaMax * .2) { ia.visto.set(v, J.tempo); ia.paz = 0; if (perto) ia.fx.sinal(c, '🛡️', { tipo: 'raiva', texto: `Protegendo ${p.nome}`, dur: 2 }); ia.muda('lutar', { alvo: v }); }
+    if (v?.vivo && v !== ia.alvo && ia.hostil(v) && dist(v.pos, c.pos) < 40 && !ia.corpo.grave && c.vida > c.vidaMax * .2) { ia.visto.set(v, J.tempo); ia.paz = 0; if (perto) ia.fx.sinal(c, '🛡', { tipo: 'raiva', texto: `Protegendo ${p.nome}`, dur: 2 }); ia.muda('lutar', { alvo: v }); }
   },
   /** Alguém morreu: quem perdeu o parceiro ou um companheiro quer vingança. */
   luto(rivais, morto, por) {

@@ -140,7 +140,7 @@ export class Ator {
     }
     this.grupo.rotation.y = this.rot;
     const x = this.acao; if (x && !x.feito && x.a.time >= x.ti) { x.feito = true; x.impacto?.(this); }
-    this.mixer.update(dt);
+    this.antesDoClipe?.(); this.mixer.update(dt); this.depoisDoClipe?.(dt);   // a tocha segura o braço esquerdo por cima do clipe
     if (this.amassa > 0) { this.amassa = Math.max(0, this.amassa - dt); const q = this.quadril ??= this.grupo.getObjectByName('Quadril'); if (q) q.position.y -= Math.sin(this.amassa / .16 * Math.PI) * .07; }   // joelhos cedem ao pousar
     if (camera && this.p.lod) this.p.lod.update(camera);
   }

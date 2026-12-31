@@ -66,6 +66,7 @@ export class Jogo {
   async irPara(nome, parametros = {}) {
     if (this.trocando || this.entre) return; this.trocando = true; const pergunta = PASSAGENS[this.nomeCap] === nome && !!this.estado.tributo;
     try {
+      await document.fonts?.load("30px 'Lanternas Icones'", '🔥').catch(() => {});   // as placas em canvas são desenhadas uma vez só: a fonte dos ícones já tem de estar pronta
       if (this.cap) await this.ui.cortina(true);
       try { this.cap?.sair?.(); } catch (e) { console.error(e); }
       delete this._treino;   // um treino largado no meio não pode impedir o próximo

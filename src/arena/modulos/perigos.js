@@ -59,7 +59,7 @@ export async function instalar(partida) {
   }
   const co = mundo.coroa || { x: 0, z: 0, raio: 12 }; for (let i = 0; i < 20; i++) { const p = mundo.pontoLivre?.(r, { min: (co.raio || 12) + 14, max: (mundo.raio || 60) * .9 }); if (p) armar(r.chance(.55) ? 'laco' : 'estrepe', p, null, .4 + r() * .3); }
   let tv = 0; function verArmadilhas(dt) {
-    if ((tv -= dt) > 0) return; tv = .1; const p = j(), ver = 2.6 + hab(partida, 'armadilhas') * 8 + (p.correndo ? 0 : 1.2);
+    if ((tv -= dt) > 0) return; tv = .1; const p = j(), ver = 2.6 + hab(partida, 'armadilhas') * 8 + (p.agachado ? 1.6 : p.correndo ? 0 : 1.2);
     for (const t of [...armadilhas]) { t.espera -= .1; const dj = d2(t.pos, p.pos); if (!t.vista && dj < ver * (1 - .4 * (t.oculta || 0))) { t.vista = true; t.malha.visible = true; if (hab(partida, 'armadilhas') > .2) { jogo.audio.tocar('tique'); jogo.ui.aviso(`Cuidado, armadilha no chão: ${item(t.tipo).nome.toLowerCase()}`, 'ruim', 2); } } if (t.espera > 0) continue;
       for (const a of partida.atores) if (a.vivo && a !== t.dono && !a.voa && !(t.dono?.bando && a.bando === t.dono.bando) && !(t.dono && a.aliado && t.dono === p) && !(t.dono?.aliado && (a.aliado || a.ehJogador)) && a.ator.noChao && Math.abs(a.pos.y - t.pos.y) < 1 && d2(a.pos, t.pos) < (t.tipo === 'laco' ? .42 : .5) && !(t.dono === null && !a.ehJogador && r.chance(.8))) { pegar(t, a); break; } }
   }

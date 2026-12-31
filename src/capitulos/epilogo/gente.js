@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { Voxels, mesh } from 'guigo-voxel-engine';
 import { figura } from '../distrito/gente.js';
 import { limitar } from '../../core/util.js';
-/** Mãe e caçula puxam a pele e o cabelo de quem morreu. */
+/** Mãe, caçula e avô puxam a pele e o cabelo de quem morreu. */
 export function familia(d, p) {
   const c = p.config, igual = { skin: c.skin, eyeColor: c.eyeColor, brows: c.brows };
-  return { mae: figura(d, 'mae' + p.id, { ...igual, breasts: true, bust: 'small', hair: 'crownBraid', hairColor: c.hairColor, height: 'medium', headwear: 'none', bottom: 'panelSkirt' }), cacula: figura(d, 'cacula' + p.id, { ...igual, breasts: false, hair: 'bowlCut', hairColor: c.hairColor, headwear: 'none', accessories: [], height: 'short', width: 'narrow' }) };
+  return { mae: figura(d, 'mae' + p.id, { ...igual, breasts: true, bust: 'small', hair: 'crownBraid', hairColor: c.hairColor, height: 'medium', headwear: 'none', bottom: 'panelSkirt' }), avo: figura(d, 'avo' + p.id, { ...igual, breasts: false, hair: 'short', hairColor: 'D8D4CE', headwear: 'none', accessories: ['beard'], height: 'medium', width: 'medium' }), cacula: figura(d, 'cacula' + p.id, { ...igual, breasts: false, hair: 'bowlCut', hairColor: c.hairColor, headwear: 'none', accessories: [], height: 'short', width: 'narrow' }) };
 }
 export const GUARDA = (d, i) => figura(d, 'guarda' + i, { breasts: false, height: 'tall', width: 'wide', top: 'armor', topColor1: '3A3166', topColor2: 'D9A441', bottom: 'armor', bottomColor1: '2A2448', bottomColor2: 'D9A441', shoes: 'greaves', shoeColor: '2A2422', accessories: [], gloves: 'leather', gloveColor: '2A2422', headwear: 'helmet', headwearColor1: '3A3166', headwearColor2: 'D9A441' });
 export const PREFEITO = (d) => figura(d, 'prefeito', { breasts: false, height: 'medium', width: 'wide', hair: 'slickedBack', hairColor: 'C9C4BC', headwear: 'none', top: 'royalCoat', topColor1: d.cores[0], topColor2: 'D9A441', bottom: 'dressPants', bottomColor1: '2A2430', shoes: 'cuffedBoots', accessories: ['pleatedCape'], accessoryColor: d.cores[1] });

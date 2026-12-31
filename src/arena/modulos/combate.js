@@ -2,7 +2,7 @@
 import { Combatente } from '../partida.js';
 import { Ator } from '../../core/ator.js';
 import { Jogador } from '../../core/jogador.js';
-import { ITENS } from '../../dados/itens.js';
+import { ITENS, duasMaos } from '../../dados/itens.js';
 import { distrito } from '../../dados/distritos.js';
 import { uniformeArena } from '../../dados/tributos.js';
 import { Efeitos } from '../luta/efeitos.js';
@@ -32,7 +32,7 @@ export function instalar(partida) {
     equipar(c, itemId, { escudo } = {}) {
       const d = ITENS[itemId]; if (d && d.tipo !== 'arma') return false; golpes.cancelar(c); golpes.bloquear(c, false); if (c.ehJogador) controle.soltarMira();
       if (itemId === 'escudo') c.querEscudo = true; else if (itemId === 'semEscudo') c.querEscudo = false; else c.arma = d ? itemId : 'punhos'; if (escudo !== undefined) c.querEscudo = escudo;
-      c.escudo = !!c.querEscudo && ['punhos', 'faca', 'espada'].includes(c.arma); if (itemId === 'escudo' && !c.escudo && c.ehJogador) jogo.ui.aviso('O escudo volta quando houver uma mão livre', '', 2.5);
+      c.escudo = !!c.querEscudo && !duasMaos(c.arma); if (itemId === 'escudo' && !c.escudo && c.ehJogador) jogo.ui.aviso('O escudo volta quando houver uma mão livre', '', 2.5);
       const m = ITENS[c.arma].modelo; c.ator.vestir({ rightWeapon: m, leftWeapon: c.escudo ? 'shield' : null }); prepararClipes(c.ator); partida.eventos.emitir('equipou', { quem: c, id: itemId }); return true;
     },
     /** Golpe corpo a corpo, ou disparo se a arma é de distância. Devolve o golpe (ou null). */

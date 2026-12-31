@@ -54,3 +54,5 @@
   :root body .vd-inv .esq { display: flex; flex-direction: column; overflow: hidden; } :root body .vd-inv .esq > * { flex-shrink: 0; }
   :root body .vd-inv .esq .grade { flex: 0 1 auto; min-height: 60px; overflow: auto; padding: 3px; overscroll-behavior: contain; } :root body .vd-inv .esq:has(.atl) .equi { display: none; } :root body .vd-inv .esq .det { margin-top: 5px; }
 }
+/* no controle, Y muda de função: o botão só aparece do lado em que o foco está */
+.vd-inv.nobau .esq .tecla[data-b=Y], .vd-inv:not(.nobau) .dir .bts .tecla[data-b=Y] { display: none; }

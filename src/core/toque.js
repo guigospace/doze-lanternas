@@ -16,7 +16,7 @@ const CENAS = [
   ['#nome23 .barra', { tela: 'KeyE', botoes: [['KeyE', 'Segurar', 'g']] }],
   ['#aceno', { botoes: [['KeyA', '◀ Acenar', 'g e'], ['KeyD', 'Acenar ▶', 'g']] }],
 ];
-export const AJUDA_TOQUE = [['espada', 'Atacar. Segure para o golpe forte'], ['arco', 'Atirar: segure, arraste e solte'], ['escudo', 'Bloquear, segurando'], ['mira', 'Mirar com o arco'], ['esquiva', 'Esquivar'], ['pulo', 'Pular'], ['alvo', 'Travar o alvo'], ['cura', 'Curar com o melhor item'], ['mao', 'Interagir']].map(([i, t]) => [ICONES[i], t]);
+export const AJUDA_TOQUE = [['espada', 'Atacar. Segure para o golpe forte'], ['arco', 'Atirar: segure, arraste e solte'], ['escudo', 'Bloquear, segurando'], ['mira', 'Mirar com o arco'], ['esquiva', 'Esquivar'], ['pulo', 'Pular'], ['alvo', 'Travar o alvo'], ['cura', 'Curar com o melhor item'], ['mao', 'Interagir'], ['agacha', 'Agachar: toque no meio da alavanca']].map(([i, t]) => [ICONES[i], t]);
 /** Abas da janela única do celular. A bolsa só existe na arena. */
 const ABAS = [['bolsa', 'Bolsa'], ['atributos', 'Atributos'], ['pausa', 'Pausa'], ['controles', 'Controles']];
 
@@ -104,7 +104,7 @@ export class Toque {
     if (j.escala) return { andar: true, olhar: true, pausa: true, botoes: [['Space', 'Impulso', 'g'], ['KeyC', 'Soltar']] };
     if (j.vivo && !j.nadando) b.push(['Space', 'Pular']);
     if (luta) { if (t || this.haRival) b.push(['KeyR', t ? 'Soltar alvo' : 'Travar alvo', t ? 'liga' : '']); if ((j.vida < j.vidaMax * .8 || j.efeitos.sangrando > 0 || j.efeitos.veneno > 0) && inv?.rapido?.()) b.push(['KeyF', 'Cura']); }
-    return { andar: true, olhar: true, pausa: true, bolsa: p.fase === 'jogo' && !p.ocupado, luta: true, botoes: b };
+    return { andar: true, olhar: true, pausa: true, bolsa: p.fase === 'jogo' && !p.ocupado, agacha: j.vivo && !j.nadando, agachado: !!j.agachado, luta: true, botoes: b };
   }
   /** Cena que ninguém declarou: os botões saem das dicas de tecla visíveis. */
   derivar() {
@@ -134,7 +134,7 @@ export class Toque {
     const k = c ? JSON.stringify(c) : ''; if (k === this.chave) return; this.chave = k; const b = document.body.classList;
     b.toggle('tq-jogo', !!(c?.andar && c.pausa)); b.toggle('tq-luta', !!c?.luta); this.zona.style.display = c && (c.andar || c.olhar || c.tela) ? 'block' : 'none'; this.alav.style.display = c?.andar ? '' : 'none';
     const redondo = c?.andar && c.pausa, bt = ([cod, nome, cls = '']) => { const i = redondo && icone(cod, nome); return i ? `<div class="tq-b r ${cls}" role="button" aria-label="${nome}" data-c="${cod}">${i}</div>` : `<div class="tq-b ${cls}" role="button" data-c="${cod}"><span>${nome}</span></div>`; }, l = c?.botoes || [];
-    this.bts.className = 'tq-bts' + (c?.luta ? ' luta' : ''); this.bts.innerHTML = (c?.luta ? l.map(bt).join('') : `<div class="e">${l.filter((x) => /\be\b/.test(x[2])).map(bt).join('')}</div><div class="d">${l.filter((x) => !/\be\b/.test(x[2])).map(bt).join('')}</div>`) + (c?.andar && c.pausa ? '<div class="tq-b tq-acao" role="button" data-c="KeyE" hidden><b></b><span></span><i></i></div>' : '');
+    this.bts.className = 'tq-bts' + (c?.luta ? ' luta' : ''); this.bts.innerHTML = (c?.luta ? l.map(bt).join('') : `<div class="e">${l.filter((x) => /\be\b/.test(x[2])).map(bt).join('')}</div><div class="d">${l.filter((x) => !/\be\b/.test(x[2])).map(bt).join('')}</div>`) + (c?.andar && c.pausa ? '<div class="tq-b tq-acao" role="button" data-c="KeyE" hidden><b></b><span></span><i></i></div>' : ''); this.alav.firstChild.innerHTML = c?.agacha ? ICONES.agacha : ''; this.alav.classList.toggle('agachado', !!c?.agachado);
     this.topo.innerHTML = (c?.pausa ? bt(['menu', c.bolsa ? 'Bolsa e pausa' : 'Pausa']) : '') + (c?.sair ? bt(['Escape', 'Desistir']) : '');
     aplicarVariaveis(this.jogo.opcoes); if (c?.andar && c.pausa) { arranjar(this.jogo.opcoes, this.bts); arranjar(this.jogo.opcoes, this.topo); }
     for (const d of this.dedos.values()) if (d.code) this.bts.querySelector(`[data-c="${d.code}"]`)?.classList.add('on'); this.acao = this.bts.querySelector('.tq-acao'); this.kAcao = null; this.jogo.entrada.controle.traduzir();
@@ -153,7 +153,7 @@ export class Toque {
     this.atr.style.display = !c?.pausa && SEM_ANDAR.includes(this.jogo.nomeCap) && !this.aba && this.jogo.atributos.pode ? 'block' : 'none';
     const quer = new Set(), { x, y, m } = this.eixo; if (m) { const n = Math.hypot(x, y); if (x / n > .4) quer.add('KeyD'); if (x / n < -.4) quer.add('KeyA'); if (y / n < -.4) quer.add('KeyW'); if (y / n > .4) quer.add('KeyS'); }
     for (const k of [...this.wasd]) if (!quer.has(k)) { this.wasd.delete(k); this.soltar(k); } for (const k of quer) if (!this.wasd.has(k)) { this.wasd.add(k); this.prender(k); }
-    const corre = !!c?.pausa && m > (this.corre ? .86 : .97); if (corre !== !!this.corre) { this.corre = corre; this[corre ? 'prender' : 'soltar']('ShiftLeft'); this.alav.classList.toggle('corre', corre); }
+    const corre = !!c?.pausa && m > (this.corre ? .86 : .97) && !this.jogo.cap?.partida?.jogador?.agachado; if (corre !== !!this.corre) { this.corre = corre; this[corre ? 'prender' : 'soltar']('ShiftLeft'); this.alav.classList.toggle('corre', corre); }
     if (this.mx || this.my) { const k = (c?.sens || 1) * 2300 / Math.max(640, innerWidth); e.gpdx += this.mx * k; e.gpdy += this.my * k; e.dx += this.mx * k; e.dy += this.my * k; this.mx = this.my = 0; }
   }
   vale(d, c) { if (d.solta) return true; if (!c) return false; if (d.tipo === 'andar') return !!c.andar; if (d.tipo === 'olhar') return !!c.olhar; return d.code === 'KeyE' ? !!(c.pausa || c.tela === 'KeyE' || c.botoes?.some((b) => b[0] === 'KeyE')) : d.code === c.tela || !!c.botoes?.some((b) => b[0] === d.code) || !!(c.luta && /^Mouse|^Space/.test(d.code)); }
@@ -181,7 +181,7 @@ export class Toque {
     }
     if (alvo === this.zona) {
       const c = this.ctx; if (!c) return; const tem = (t) => [...this.dedos.values()].some((d) => d.tipo === t);
-      if (c.andar && this.ladoDeAndar(e.clientX) && !tem('andar')) { const R = this.raio + 8, x = Math.max(R, Math.min(innerWidth - R, e.clientX)), y = Math.min(innerHeight - R, e.clientY); novo({ tipo: 'andar', x0: x, y0: y, xi: e.clientX, yi: e.clientY }); this.alav.style.left = x + 'px'; this.alav.style.top = y + 'px'; this.alav.classList.add('on'); this.inclinar(e.clientX - x, e.clientY - y); }
+      if (c.andar && this.ladoDeAndar(e.clientX) && !tem('andar')) { const R = this.raio + 8, x = Math.max(R, Math.min(innerWidth - R, e.clientX)), y = Math.min(innerHeight - R, e.clientY); const r = this.alav.getBoundingClientRect(), meio = c.agacha && Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < this.raio; novo({ tipo: 'andar', x0: x, y0: y, xi: e.clientX, yi: e.clientY, toque: meio ? performance.now() : 0 }); this.alav.style.left = x + 'px'; this.alav.style.top = y + 'px'; this.alav.classList.add('on'); this.inclinar(e.clientX - x, e.clientY - y); }
       else if (c.tela) { novo({ tipo: 'tecla', code: c.tela }); this.prender(c.tela); } else if (c.olhar && !tem('olhar')) novo({ tipo: 'olhar' }); return;
     }
     // conversa aberta: tocar em qualquer lugar vazio avança
@@ -189,11 +189,12 @@ export class Toque {
   }
   moveu(e) {
     const d = this.dedos.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
-    if (d.tipo === 'andar') this.inclinar(d.x - d.x0, d.y - d.y0); else if (this.ctx?.olhar) { this.mx += dx; this.my += dy; }   // girar também com o dedo que segura um botão
+    if (d.toque && Math.hypot(d.x - d.xi, d.y - d.yi) > 10) d.toque = 0; if (d.tipo === 'andar') this.inclinar(d.x - d.x0, d.y - d.y0); else if (this.ctx?.olhar) { this.mx += dx; this.my += dy; }   // girar também com o dedo que segura um botão
   }
   inclinar(x, y) { const d = Math.hypot(x, y), m = Math.min(1, d / this.raio), k = d ? m / d : 0; this.eixo = m < MORTA ? { x: 0, y: 0, m: 0 } : { x: x * k, y: y * k, m: (m - MORTA) / (1 - MORTA) }; this.alav.firstChild.style.transform = `translate(${x * k * RAIO}px,${y * k * RAIO}px)`; }
-  subiu(id) {
+  subiu(id, soltou = false) {
     const d = this.dedos.get(id); if (!d) return; this.dedos.delete(id);
+    if (soltou && d.toque && performance.now() - d.toque < 280 && this.ctx?.agacha) this.jogo.entrada.controle.toque('KeyC');   // toque curto no meio da alavanca: agacha ou levanta
     if (d.tipo === 'andar') { this.eixo = { x: 0, y: 0, m: 0 }; this.alav.classList.remove('on'); this.alav.style.left = this.alav.style.top = ''; this.alav.firstChild.style.transform = ''; }
     if (d.code) { this.soltar(d.code); if (!this.presas.has(d.code)) this.bts.querySelector(`[data-c="${d.code}"]`)?.classList.remove('on'); }
   }

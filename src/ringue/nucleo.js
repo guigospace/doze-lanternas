@@ -68,7 +68,7 @@ export class Ringue {
   /** Espaço mais aberto do tablado para quem quer distância de p: pela beirada, sem se encurralar. */
   longeDe(c, p) { let m = null, mq = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, x = Math.sin(a) * (this.raio - 1.6), z = Math.cos(a) * (this.raio - 1.6), vai = rumo(c.pos, { x, z }), q = Math.hypot(x - p.x, z - p.z) - Math.max(0, Math.cos(vai - rumo(c.pos, p))) * 9 + Math.random(); if (q > mq) { mq = q; m = { x, z }; } } return m; }
   levantar() {
-    const c = this.eu, a = c.ator, p = this.mundo.pedestais[0]; this.combate.golpes.cancelar(c); this.combate.golpes.bloquear(c, false); this.combate.controle.soltarMira(); this.combate.travado = null;
+    const c = this.eu, a = c.ator, p = this.mundo.pedestais[0]; this.combate.golpes.cancelar(c); this.combate.golpes.bloquear(c, false); this.combate.controle.soltarMira(); this.combate.travado = null; this.combate.controle.agachado = false;
     Object.assign(c, { vivo: true, invulneravel: 0, esquivando: 0, preso: 0, contra: 0, pausa: 0, golpe: null, ultimoAtacante: null, desgaste: null, flechas: FLECHAS }); for (const k in c.efeitos) c.efeitos[k] = 0; c.ficha.vivo = true; c.vida = c.vidaMax; c.folego = c.folegoMax;
     a.soltar(); a.vel.set(0, 0, 0); a.noChao = true; a.pos.set(p.x, 0, p.z); a.rot = p.rot; const cam = c.controle.cam; cam.giro = p.rot; cam.inclina = .24; cam.pronta = false; c.controle.segue = false; c.controle.giroParado = p.rot;
   }

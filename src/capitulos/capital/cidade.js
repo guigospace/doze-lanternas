@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Voxels, mesh, mix, darken, hash } from 'guigo-voxel-engine';
 import { sorteador } from '../../core/util.js';
 import { Mundo } from '../../core/mundo.js';
+import { montarPraca } from './praca.js';
 const JAN = ['FFD98A', 'FFB45A', 'F4A0C8', '9FE8E0'];
 const janela = (x, y, z, s) => hash(x, y, z, s) > .52;
 const aro = (V, r, y, e, c, g, cx = 0, cz = 0) => { for (let x = -r - 1; x <= r; x++) for (let z = -r - 1; z <= r; z++) { const d = Math.hypot(x + .5, z + .5); if (d <= r && d > r - e) V.set(cx + x, y, cz + z, c, g); } };
@@ -45,14 +46,12 @@ export function montarCidade(cena) {
   const mundo = new MundoCidade([{ x: 0, z: 0, r: 14.7 }, { x0: -11.5, x1: 11.5, z0: 10, z1: 41.6 }, { x0: 12, x1: 26.4, z0: -4.4, z1: 4.4 }, { x0: -26.4, x1: -12, z0: -3.6, z1: 3.6 }]);
   // chão (25 cm): raios e aros na praça, tapete na avenida
   const c = new Voxels(), P = 62;
-  for (let x = -P; x < P; x++) for (let z = -P; z < P; z++) { const d = Math.hypot(x + .5, z + .5); if (d > P) continue; const a = Math.atan2(z, x), raia = Math.floor((a + Math.PI) / 6.2832 * 24), luz = Math.abs(d - 34) < .6 || Math.abs(d - 56) < .6; c.set(x, 0, z, luz ? 'FFC873' : d < 14 ? '6A4A7A' : raia % 2 ? (d > 34 ? '3E355E' : '574880') : (d > 34 ? '4A3F70' : '6A5896'), luz); }
+  for (let x = -P; x < P; x++) for (let z = -P; z < P; z++) { const d = Math.hypot(x + .5, z + .5); if (d > P) continue; const a = Math.atan2(z, x), raia = Math.floor((a + Math.PI) / 6.2832 * 24), luz = Math.abs(d - 34) < .6 || Math.abs(d - 56) < .6; c.set(x, 0, z, luz ? 'FFC873' : d < 14 ? '6A4A7A' : d > 21 && d < 22.2 || d > 45 && d < 46.2 ? 'B98A5A' : d < 32 && d > 23 && (d - 23) < 9 * (1 - Math.abs(((a + Math.PI) / 6.2832 * 12) % 1 - .5) * 4) ? '8A6AB8' : raia % 2 ? (d > 34 ? '3E355E' : '574880') : (d > 34 ? '4A3F70' : '6A5896'), luz); }
   for (let x = -48; x < 48; x++) for (let z = 40; z < 170; z++) if (Math.hypot(x + .5, z + .5) > P) { const b = Math.abs(x + .5), luz = b > 16.4 && b < 17.6 && z % 8 < 3; c.set(x, 0, z, luz ? 'F4A0C8' : b > 17 ? ((x >> 3) + (z >> 3)) % 2 ? '43396A' : '4C4176' : '352C55', luz); }
   for (const s of [-1, 1]) for (let x = 46; x < 108; x++) for (let z = -18; z < 18; z++) if (Math.hypot(x, z) > P) c.set(s > 0 ? x : -x - 1, 0, z, s > 0 ? (z % 6 === 0 ? '7A6250' : '94785E') : ((x >> 2) + (z >> 2)) % 2 ? '2E4A56' : '365664');
   const chao = mesh(c, { size: .25, origin: 'none' }); chao.position.y = -.25; chao.castShadow = false; cena.add(chao);
   const fundo = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: ruas(), roughness: 1 })); fundo.position.y = -.5; cena.add(fundo);
-  // fonte de luz
-  const f = new Voxels(); f.cylinder(0, 0, 0, 5, 26, (x, y, z) => (Math.hypot(x, z) > 24 ? (y === 4 ? 'C9A15A' : '5A4A8A') : '2A6A86')); f.cylinder(0, 0, 5, 6, 23, (x, y, z) => (hash(x >> 1, 0, z >> 1) > .8 ? 'BFF3FF' : '5FC0DA'), true); f.cylinder(0, 0, 6, 26, (y) => 4 - (y - 6) * .1, '8A78C0'); for (let i = 0; i < 3; i++) aro(f, 14 - i * 4, 22 + i * 12, 2, ['FFC873', 'F4A0C8', '9FE8E0'][i], true); f.cylinder(0, 0, 26, 52, 1.3, 'C9A15A'); f.ellipsoid(0, 55, 0, 4, 4, 4, 'FFF2C0', true);
-  const fonte = mesh(f, { size: .1 }); cena.add(fonte); mundo.circulo(0, 0, 2.6, { base: 0, topo: 1.6 });
+  const obra = montarPraca(cena, mundo);   // chafariz, casas, canteiros, bancas, mirante e oficina: peças do world-creator
   // passarela + arquibancadas
   const q = LUGAR.passarela, p = new Voxels(); p.box(-16, 0, 0, 16, 5, 150, (x, y, z) => { const b = Math.abs(x + .5); return y < 4 ? '2A2448' : b > 14.4 ? 'FFE08A' : (z >> 3) % 2 ? 'D8432B' : 'C23A28'; }); for (let z = 2; z < 150; z += 6) for (const x of [-17, 16]) p.box(x, 3, z, x + 1, 5, z + 3, 'FFE08A', true);
   for (const s of [-1, 1]) for (let k = 0; k < 3; k++) p.box(s < 0 ? -78 - k * 12 : 66 + k * 12, 0, 0, s < 0 ? -66 - k * 12 : 78 + k * 12, 6 + k * 6, 150, (x, y, z) => (y === 5 + k * 6 ? 'C9A15A' : z % 10 === 0 ? '3A3166' : '4A3F78'));
@@ -70,16 +69,13 @@ export function montarCidade(cena) {
   const o = new Voxels(); o.box(-270, 0, -38, -266, 40, 38, (x, y, z) => (y % 13 === 12 ? 'C9A15A' : z % 9 === 0 ? '1E343E' : '28444F')); for (const s of [-38, 36]) for (let x = -264; x < -135; x += 32) { o.box(x, 0, s, x + 2, 34, s + 2, '1E343E'); o.box(x, 34, -38, x + 2, 36, 38, '1E343E'); o.box(x, 30, s, x + 2, 33, s + 2, '9FE8E0', true); } for (let x = -264; x < -168; x++) for (let z = -38; z < 38; z++) if ((x >> 3) % 2 === 0) o.set(x, 36, z, '35606E');
   o.box(-242, 0, -11, -218, 8, 11, '2A2448'); o.cylinder(-230, 0, 8, 9, 11, '3E7A4A'); for (let i = 0; i < 26; i++) { const a = hash(i, 1, 2) * 6.283, d = 3 + hash(i, 2, 3) * 7; o.box(Math.round(-230 + Math.cos(a) * d), 9, Math.round(Math.sin(a) * d), Math.round(-230 + Math.cos(a) * d) + 1, 10 + Math.round(hash(i, 3, 4) * 3), Math.round(Math.sin(a) * d) + 1, ['2C5E27', '8A8F96', 'B58258', '8FB8D4'][i % 4]); } for (let i = 0; i < 8; i++) o.set(Math.round(-230 + Math.cos(i * .785) * 2.4), 9, Math.round(Math.sin(i * .785) * 2.4), 'FF6A4A', true);
   const of = mesh(o, { size: .1, origin: 'none' }); cena.add(of); mundo.caixa(-23, 0, 2.5, 2.3, { base: 0, topo: .9 }); for (const z of [-3.7, 3.7]) for (let x = -26.3; x < -13; x += 3.2) mundo.circulo(x, z, .12);
-  // bancos-lua, postes e vitrines em volta da praça
-  const b = new Voxels(); for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * 6.283, x = Math.cos(a) * 155, z = Math.sin(a) * 155; if (Math.abs(z) < 52 || (z > 0 && Math.abs(x) < 118)) continue; const X = Math.round(x), Z = Math.round(z); b.box(X - 22, 0, Z - 6, X + 22, 40, Z + 6, (q, y) => (y > 36 ? 'C9A15A' : Math.abs(q - X) > 19 || y < 5 ? '6A4A8A' : ['E9517A', '2FB7A8', 'F0A63A', '9FE8E0'][i % 4]), false); mundo.caixa(X / 10, Z / 10, 4.4, 1.2); }
+  // postes com aro em volta da praça
+  const b = new Voxels();
   for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 6.283, X = Math.round(Math.cos(a) * 118), Z = Math.round(Math.sin(a) * 118); if (Z > 92 && Math.abs(X) < 60) continue; b.box(X, 0, Z, X + 2, 32, Z + 2, '8A78C0'); aro(b, 6, 32, 2, 'FFE08A', true, X + 1, Z + 1); mundo.circulo(X / 10 + .1, Z / 10 + .1, .18); }
   const ban = mesh(b, { size: .1, origin: 'none' }); cena.add(ban);
-  // boutique, ao sul
-  const u = new Voxels(); u.box(-40, 0, 0, 40, 44, 10, (x, y, z) => { const k = Math.abs(x + .5); return y > 40 ? 'C9A15A' : k < 7 && y < 24 ? '1A1430' : k > 12 && k < 34 && y > 5 && y < 28 ? 'F4A0C8' : y % 10 === 9 ? 'B03A68' : '8A2F58'; }); for (const s of [-1, 1]) { u.box(s * 23 - 3, 6, 10, s * 23 + 3, 22, 12, 'F4E4C4'); u.ellipsoid(s * 23, 25, 11, 3, 3, 2, 'FFD98A', true); } aro(u, 12, 50, 2.4, 'FFC873', true, 0, 4); u.box(-1, 44, 4, 1, 50, 6, 'C9A15A');
-  const bou = mesh(u, { size: .1, origin: 'none' }); bou.position.set(0, 0, -16); cena.add(bou);
   const r = sorteador('horizonte'), l = []; for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283 + .2, x = Math.cos(a) * 31, z = Math.sin(a) * 31; if (Math.abs(z) < 13 || z > 14) continue; l.push({ x, z, e: .7 }); }
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) l.push({ x: s * r.entre(22, 26), z: 20 + i * 14, e: .75 }); for (let i = 0; i < 44; i++) { const a = r() * 6.283, d = r.entre(52, 120), x = Math.cos(a) * d + 6, z = Math.sin(a) * d + 14; if (x > 26 && Math.abs(z) < 14 && d < 70) continue; l.push({ x, z, y: x > 20 ? -14 : -.3, e: r.entre(.9, 1.5) }); }
   horizonte(cena, l); const halo = granAro(cena, 0, 48, 30);
   for (const [cor, x, y, z, i, d] of [[0xffc080, 0, 4.5, 0, 34, 18], [0xff9ac8, 0, 4, -11, 20, 12], [0xffb070, 0, 5, 25, 40, 20], [0xffa060, 0, 4, 38.5, 26, 13], [0x9fe8ff, -20, 2.8, 0, 18, 12], [0xffd9a0, 21, 3, 0, 20, 13]]) { const k = new THREE.PointLight(cor, i, d, 1.5); k.position.set(x, y, z); cena.add(k); }
-  return { mundo, arq, girar(dt) { halo.rotation.y += dt * .02; } };
+  return { mundo, arq, obra, girar(dt) { halo.rotation.y += dt * .02; } };
 }

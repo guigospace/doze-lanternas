@@ -16,6 +16,7 @@ O jogo não para com a bolsa aberta, então cada ação é um gesto só.
 | Largar ou deixar no baú | Y | arrastar para fora ou para o baú | toque no item e Largar |
 | Trocar de lugar ou com o baú | RT no item, A no destino | arrastar um sobre o outro | toque no item, Mover e destino |
 | Ir do baú para a bolsa (ou para as abas) | LB e RB | mouse | toque |
+| Pegar tudo do baú | Y, com o foco no baú | E ou clique direito no baú | botão |
 | Pegar o que já tenho | LT | R | botão |
 | Pôr num atalho | alavanca direita ↑→↓← | 1 a 6 com o mouse no item | toque no item e 1 a 4 |
 | Organizar | X | G | botão |
@@ -37,7 +38,7 @@ Abra http://localhost:5180. Para abrir no celular, no mesmo Wi-Fi: `npm run dev 
 
 ## Feito com
 
-[guigo-voxel-engine](https://github.com/guigospace/guigo-voxel-engine), [guigo-voxel-rig](https://github.com/guigospace/guigo-voxel-rig), [guigo-voxel-character-creator](https://github.com/guigospace/guigo-voxel-character-creator), [guigo-voxel-creature-creator](https://github.com/guigospace/guigo-voxel-creature-creator) e [Three.js](https://threejs.org).
+[guigo-voxel-engine](https://github.com/guigospace/guigo-voxel-engine), [guigo-voxel-rig](https://github.com/guigospace/guigo-voxel-rig), [guigo-voxel-character-creator](https://github.com/guigospace/guigo-voxel-character-creator), [guigo-voxel-creature-creator](https://github.com/guigospace/guigo-voxel-creature-creator), [guigo-voxel-world-creator](https://github.com/guigospace/guigo-voxel-world-creator) (cenários) e [Three.js](https://threejs.org).
 
 Mundo, personagens, textos e música são originais. O plano técnico está em [PLANO.md](PLANO.md).
 

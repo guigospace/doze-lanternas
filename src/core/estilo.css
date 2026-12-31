@@ -4,10 +4,11 @@
 @import '@fontsource/alegreya-sans/latin-400.css';
 @import '@fontsource/alegreya-sans/latin-700.css';
 @import '@fontsource/alegreya-sans/latin-ext-400.css';
+@import './icones.css';
 :root {
   --noite: #12172b; --noite2: #1d2440; --papel: #f4e4c4; --papel2: #e2cb9d; --tinta: #2a2018;
   --brasa: #d8432b; --ambar: #f0a63a; --musgo: #3d8f7c; --cinza: #9aa0b5;
-  --titulo: 'Grenze Gotisch', serif; --texto: 'Alegreya Sans', sans-serif;
+  --titulo: 'Lanternas Icones', 'Grenze Gotisch', serif; --texto: 'Lanternas Icones', 'Alegreya Sans', sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--noite); color: var(--papel); font: 400 18px/1.4 var(--texto); }

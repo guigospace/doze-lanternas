@@ -1,17 +1,17 @@
-// itens.js — catálogo único. tipo: arma | municao | comida | agua | cura | material | roupa | ferramenta | armadilha | luz
+// itens.js — catálogo único. Os ícones são desenhados por ferramentas/icones.py: emoji novo aqui precisa de desenho lá. tipo: arma | municao | comida | agua | cura | material | roupa | ferramenta | armadilha | luz
 // Armas: modelo = id do criador (rightWeapon), hab = habilidade, dano, alcance (m), cone (graus), cadencia (s), folego, empurrao, peso (1 leve, 2 média, 3 pesada: decide quem apara quem).
 const arma = (nome, icone, modelo, hab, dano, alcance, cadencia, folego, x = {}) => ({ nome, icone, tipo: 'arma', modelo, hab, dano, alcance, cone: 80, cadencia, folego, empurrao: 2, peso: 2, pilha: 1, durabilidade: 60, ...x });
 export const ITENS = {
   punhos: arma('Punhos', '✊', null, 'forca', 7, 1.3, .6, 8, { durabilidade: Infinity, peso: 0 }),
   faca: arma('Faca de vidro', '🔪', 'dagger', 'laminas', 13, 1.4, .5, 8, { sangra: .35, peso: 1 }),
-  espada: arma('Espada curta', '🗡️', 'sword1H', 'laminas', 21, 1.9, .8, 14, { sangra: .2 }),
-  espadao: arma('Espadão', '⚔️', 'sword2H', 'forca', 34, 2.3, 1.15, 24, { empurrao: 5, cone: 110, peso: 3 }),
+  espada: arma('Espada curta', '🗡', 'sword1H', 'laminas', 21, 1.9, .8, 14, { sangra: .2 }),
+  espadao: arma('Espadão', '⚔', 'sword2H', 'forca', 34, 2.3, 1.15, 24, { empurrao: 5, cone: 110, peso: 3 }),
   machado: arma('Machado', '🪓', 'axe2H', 'forca', 38, 2.1, 1.35, 26, { empurrao: 6, corta: true, peso: 3 }),
   lanca: arma('Lança', '🔱', 'spear', 'hastes', 24, 2.9, .95, 16, { cone: 45 }),
   bastao: arma('Bastão', '🥢', 'staff', 'hastes', 15, 2.4, .75, 11, { cone: 120, empurrao: 5 }),
   arco: arma('Arco', '🏹', 'bow', 'pontaria', 26, 45, 1.1, 10, { municao: 'flecha', distancia: true, velocidade: 34, peso: 1 }),
-  besta: arma('Besta', '🎯', 'crossbow', 'pontaria', 42, 55, 2.3, 6, { municao: 'flecha', distancia: true, velocidade: 48, peso: 1 }),
-  escudo: { nome: 'Escudo', icone: '🛡️', tipo: 'arma', modelo: 'shield', mao: 'esquerda', hab: 'hastes', bloqueio: .85, pilha: 1, durabilidade: 80 },
+  besta: arma('Besta', '\ue001', 'crossbow', 'pontaria', 42, 55, 2.3, 6, { municao: 'flecha', distancia: true, velocidade: 48, peso: 1 }),
+  escudo: { nome: 'Escudo', icone: '🛡', tipo: 'arma', modelo: 'shield', mao: 'esquerda', hab: 'hastes', bloqueio: .85, pilha: 1, durabilidade: 80 },
   flecha: { nome: 'Flecha', icone: '➶', tipo: 'municao', pilha: 30 },
 
   fruta: { nome: 'Fruta-brasa', icone: '🍎', tipo: 'comida', fome: 14, sede: 8, pilha: 10 },
@@ -40,7 +40,7 @@ export const ITENS = {
   fibra: { nome: 'Fibra', icone: '🌾', tipo: 'material', pilha: 40 },
   resina: { nome: 'Resina', icone: '🍯', tipo: 'material', pilha: 20 },
   couro: { nome: 'Couro', icone: '🟫', tipo: 'material', pilha: 10 },
-  metal: { nome: 'Sucata', icone: '⚙️', tipo: 'material', pilha: 20 },
+  metal: { nome: 'Sucata', icone: '⚙', tipo: 'material', pilha: 20 },
   pena: { nome: 'Pena', icone: '🪶', tipo: 'material', pilha: 40 },
   corda: { nome: 'Corda', icone: '🪢', tipo: 'material', pilha: 8 },
 
@@ -66,3 +66,5 @@ export const RECEITAS = [
   { faz: 'bastao', n: 1, usa: { madeira: 3 }, dif: 1 }, { faz: 'arco', n: 1, usa: { madeira: 3, corda: 2 }, dif: 3 }, { faz: 'machado', n: 1, usa: { madeira: 2, metal: 3, corda: 1 }, dif: 3 }, { faz: 'escudo', n: 1, usa: { madeira: 4, couro: 1 }, dif: 2 },
   { faz: 'laco', n: 1, usa: { corda: 1, madeira: 1 }, dif: 2 }, { faz: 'estrepe', n: 2, usa: { madeira: 3, pedra: 1 }, dif: 2 },
 ];
+/** Armas que ocupam as duas mãos: não combinam com escudo nem com tocha. */
+export const duasMaos = (id) => ITENS[id]?.tipo === 'arma' && !['punhos', 'faca', 'espada', 'escudo'].includes(id);

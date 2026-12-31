@@ -1,10 +1,11 @@
 // visual.js — tudo que fica em cima do terreno: plantas e recursos instanciados com LOD e corte por visão, marcos, prédios, Coroa, caixas, borda.
 import * as THREE from 'three';
 import { MODELOS, VENTO } from './modelos.js';
-import { MARCOS3D, CORES_GRUTA, COBRE, predio, coroa3D, pedestal, caixa3D } from './marcos.js';
+import { MARCOS3D, CORES_GRUTA, ROCHA_GRUTA, COBRE, montar, predio, coroa3D, pedestal, caixa3D, DOBRADICA } from './marcos.js';
 import { PLANTAS } from './biomas.js';
 import { N, H, RAIO, PASSO } from './gerar.js';
 import { farol3D } from './farol.js';
+import { malhar } from './malhar.js';
 import { Voxels, hash } from 'guigo-voxel-engine';
 const tempo = { value: 0 };
 /** Materiais [iluminado, aceso]: variação por voxel, tom por instância e vento, num programa só.
@@ -32,37 +33,41 @@ diffuseColor.rgb *= 1. + pulso * (.5 + .5 * sin(tempo * 2.2 + vTom * 40.));`);
 }
 const frustum = new THREE.Frustum(), mp = new THREE.Matrix4(), esfera = new THREE.Sphere(), eixoY = new THREE.Vector3(0, 1, 0);
 /** Instâncias com LOD, corte por visão e itens que somem. niveis: [{ geo, ate, sombra, de, mats }] do perto ao longe; na faixa de troca o item entra nos dois níveis. */
+const MAT_SOMBRA = new THREE.MeshLambertMaterial();
 const SOBRA = 2, SOMBRA = 48;   // m que a câmera pode andar antes de refazer a lista; além de SOMBRA o mapa de sombra não alcança
 class Grupo {
-  constructor(cena, itens, niveis, alt) {
-    this.itens = itens; this.niveis = niveis; this.alt = alt; const n = itens.length; this.mat = new Float32Array(n * 16); this.vis = new Uint8Array(n).fill(1);
+  constructor(cena, itens, niveis, alt, sombra, raio) {
+    this.itens = itens; this.niveis = niveis; this.alt = alt; this.raio = raio || alt * .75; const n = itens.length; this.mat = new Float32Array(n * 16); this.vis = new Uint8Array(n).fill(1);
     const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     itens.forEach((e, i) => { m.compose(p.set(e.x, e.y, e.z), q.setFromAxisAngle(eixoY, e.rot || 0), s.setScalar(e.esc || 1)); this.mat.set(m.elements, i * 16); });
-    this.ims = niveis.map((l) => { const im = new THREE.InstancedMesh(l.geo, l.geo.groups.length > 1 ? l.mats : l.mats[0], n); im.count = 0; im.frustumCulled = false; im.castShadow = !!l.sombra; im.receiveShadow = l.de < 55; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (l.sombra) { im.onBeforeShadow = () => { im.count = im.nSombra; }; im.onAfterShadow = () => { im.count = im.nTotal; }; } cena.add(im); return im; });
+    this.ims = niveis.map((l) => { const im = new THREE.InstancedMesh(l.geo, l.geo.groups.length > 1 ? l.mats : l.mats[0], n); im.count = 0; im.frustumCulled = false; im.receiveShadow = l.de < 55; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); cena.add(im); return im; });
+    // a sombra sai de uma malha só dela, já reduzida: some no desenho normal (0 cópias) e aparece só no mapa de sombra
+    if (sombra) { const im = this.imS = new THREE.InstancedMesh(sombra.geo, MAT_SOMBRA, n); im.count = this.nS = 0; im.frustumCulled = false; im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.onBeforeShadow = () => { im.count = this.nS; }; im.onAfterShadow = () => { im.count = 0; }; this.ateS = Math.min(sombra.ate, SOMBRA + (raio || 0)); cena.add(im); }
   }
   _por(l, n, i) { this.ims[l].instanceMatrix.array.set(this.mat.subarray(i * 16, i * 16 + 16), n * 16); }
   atualizar(c) {
-    const L = this.niveis, k = L.length, cont = new Array(k).fill(0), max = L[k - 1].ate, fora = []; for (let i = 0; i < this.itens.length; i++) {
+    const L = this.niveis, k = L.length, cont = new Array(k).fill(0), max = L[k - 1].ate, S = this.imS; let nS = 0; for (let i = 0; i < this.itens.length; i++) {
       if (!this.vis[i]) continue; const e = this.itens[i], dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz, (e.y - c.y) * .6); if (d > max + SOBRA) continue;
-      if (d > 16) { esfera.center.set(e.x, e.y + this.alt * .5, e.z); esfera.radius = this.alt * .75 + (d < 40 ? 4 : 1.5); if (!frustum.intersectsSphere(esfera)) continue; }
-      for (let l = 0; l < k; l++) if (d > L[l].de - SOBRA && d < L[l].ate + SOBRA) { if (d < SOMBRA) this._por(l, cont[l]++, i); else fora.push(l, i); }
+      if (d > 16) { esfera.center.set(e.x, e.y + this.alt * .5, e.z); esfera.radius = this.raio + (d < 40 ? 4 : 1.5); if (!frustum.intersectsSphere(esfera)) continue; }
+      for (let l = 0; l < k; l++) if (d > L[l].de - SOBRA && d < L[l].ate + SOBRA) this._por(l, cont[l]++, i);
+      if (S && d < this.ateS) S.instanceMatrix.array.set(this.mat.subarray(i * 16, i * 16 + 16), nS++ * 16);
     }
-    this.ims.forEach((im, l) => { im.nSombra = cont[l]; }); for (let q = 0; q < fora.length; q += 2) this._por(fora[q], cont[fora[q]]++, fora[q + 1]);   // quem projeta sombra vai na frente da fila
-    this.ims.forEach((im, l) => { im.count = im.nTotal = cont[l]; im.visible = cont[l] > 0; im.instanceMatrix.clearUpdateRanges(); if (cont[l]) { im.instanceMatrix.addUpdateRange(0, cont[l] * 16); im.instanceMatrix.needsUpdate = true; } });
+    if (S) { this.nS = nS; S.visible = nS > 0; S.instanceMatrix.clearUpdateRanges(); if (nS) { S.instanceMatrix.addUpdateRange(0, nS * 16); S.instanceMatrix.needsUpdate = true; } }
+    this.ims.forEach((im, l) => { im.count = cont[l]; im.visible = cont[l] > 0; im.instanceMatrix.clearUpdateRanges(); if (cont[l]) { im.instanceMatrix.addUpdateRange(0, cont[l] * 16); im.instanceMatrix.needsUpdate = true; } });
   }
 }
 export function criarVisual(m, jogo) {
   const toque = !!jogo.entrada?.tq || !!globalThis.matchMedia?.('(pointer: coarse)').matches, PERTO = toque ? .42 : 1, FIM = toque ? .65 : 1;   // celular: troca antes e enxerga plantas miúdas até menos longe
   const d = m.d, cena = m.cena, geos = new Set(), mats = new Set(), grupos = [], G = (g) => (geos.add(g), g), Mt = (s, o) => { const l = materiais(s, o); l.forEach((x) => mats.add(x)); return l; };
-  const nivel = (o, f, ate, sombra, enche) => ({ geo: G((f === 1 ? o.v : o.v.reduce(f, enche)).geometry({ size: o.s * f, origin: 'none', quantize: 24 })), ate, sombra });
+  const nivel = (o, f, ate, sombra, enche) => ({ geo: G(Array.isArray(o) ? montar(o, f) : malhar(f === 1 ? o.v : o.v.reduce(f, enche), o.s * f)), ate, sombra });   // o = peça { v, s } com redução f, ou lista de partes com voxel mínimo f (m)
   const ondeEsta = new Map();   // item → [grupo, índice]
-  const grupo = (itens, o, faixas, op, alt) => { if (!itens.length) return null; const mis = (a) => Math.max(4, a * .16), F = faixas.map(([f, a, ...r], i) => [f, i < faixas.length - 1 ? a * PERTO : a > 200 ? a : a * FIM, ...r]), L = F.map(([f, ate, som, enche], i) => { const u = i === F.length - 1, de = i ? F[i - 1][1] : -9, q = i ? de - mis(de) : -9, some = u && ate < 200;
-      return { ...nivel(o, f, ate, som, enche), de: q, mats: Mt(o.s, { ...op, faixa: [q, i ? de : -8, u ? (some ? ate * .72 : 1e8) : ate - mis(ate), u && !some ? 2e8 : ate], encolhe: some ? 1 : 0 }) }; }), g = new Grupo(cena, itens, L, alt); itens.forEach((e, i) => ondeEsta.set(e, [g, i])); grupos.push(g); return g; };
+  const grupo = (itens, o, faixas, op, alt, raio) => { if (!itens.length) return null; const mis = (a) => Math.max(4, a * .16), F = faixas.map(([f, a, ...r], i) => [f, i < faixas.length - 1 ? a * PERTO : a > 200 ? a : a * FIM, ...r]), L = F.map(([f, ate, som, enche], i) => { const u = i === F.length - 1, de = i ? F[i - 1][1] : -9, q = i ? de - mis(de) : -9, some = u && ate < 200;
+      return { ...nivel(o, f, ate, som, enche), de: q, mats: Mt(o.s ?? .1, { ...op, faixa: [q, i ? de : -8, u ? (some ? ate * .72 : 1e8) : ate - mis(ate), u && !some ? 2e8 : ate], encolhe: some ? 1 : 0 }) }; }), iS = F.findLastIndex(([, , som]) => som), g = new Grupo(cena, itens, L, alt, iS < 0 ? null : { geo: L[iS].geo, ate: F[iS][1] }, raio); itens.forEach((e, i) => ondeEsta.set(e, [g, i])); grupos.push(g); return g; };
   const porModelo = (l, chave) => { const r = new Map(); for (const e of l) { const k = chave(e); if (!r.has(k)) r.set(k, []); r.get(k).push(e); } return r; };
   // plantas: duas variações das mais comuns
   const cont = {}; for (const p of d.plantas) cont[p.modelo] = (cont[p.modelo] || 0) + 1;
   let ix = 0; for (const p of d.plantas) p.var = cont[p.modelo] > 60 ? ix++ % 2 : 0;
-  for (const [k, l] of porModelo(d.plantas, (p) => `${p.modelo}:${p.var}`)) { const [nome, v] = k.split(':'), P = PLANTAS[nome]; grupo(l, MODELOS[nome](3 + +v * 5), P.h > 3 ? [[1, 40, true], [2, 66, true], [4, 170, false, P.r < .3 ? .1 : .2], [6, 420, false, P.r < .3 ? .06 : .16]] : [[1, 32, true], [2, 66, true], [3, 210, false, .25]], { vento: VENTO[nome] || 0 }, P.h * 1.3); }
+  for (const [k, l] of porModelo(d.plantas, (p) => `${p.modelo}:${p.var}`)) { const [nome, v] = k.split(':'), P = PLANTAS[nome]; grupo(l, MODELOS[nome](3 + +v * 5), P.h > 3 ? [[1, 26, true], [2, 62, true], [4, 170, false, P.r < .3 ? .1 : .2], [6, 420, false, P.r < .3 ? .06 : .16]] : [[1, 26, true], [2, 62, true], [3, 210, false, .25]], { vento: VENTO[nome] || 0 }, P.h * 1.3); }
   const tocos = d.plantas.filter((p) => PLANTAS[p.modelo].arv).map((p) => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc * Math.min(1.6, p.r / .32), planta: p })), gt = grupo(tocos, MODELOS.toco(), [[1, 50, true], [2, 130, false]], {}, .6); gt?.vis.fill(0); const tocoDe = new Map(tocos.map((t) => [t.planta, t]));
   // recursos soltos
   const soltos = m.recursos.filter((e) => !e.planta).map((e) => ({ x: e.pos.x, y: e.pos.y, z: e.pos.z, rot: e.rot, esc: e.esc * 1.15, rec: e })), itemDe = new Map(soltos.map((s) => [s.rec, s]));
@@ -73,13 +78,16 @@ export function criarVisual(m, jogo) {
   for (const v of [0, 1]) grupo(mato.filter((e) => e.var === v), MODELOS[d.B.mato](5 + v), [[1, 27, false], [2, 44, false, .1], [3, 68, false, .1], [5, 115, false, .1]], { vento: VENTO[d.B.mato] }, 1.6);
   // marcos, prédios, Coroa, pedestais
   const mG = Mt(.2), malha = (v, s, x, y, z, rot, mt = mG, sombra = true) => { const g = G(v.geometry({ size: s, origin: 'none', quantize: 24 })), o = new THREE.Mesh(g, g.groups.length > 1 ? mt : mt[0]); o.position.set(x, y, z); o.rotation.y = rot; o.castShadow = sombra; o.receiveShadow = true; o.updateMatrixWorld(); cena.add(o); return o; };
-  const marcos = d.marcos.map((k) => { const v = MARCOS3D[k.tipo]({ cores: CORES_GRUTA[d.id], musgo: COBRE[d.id] }); const o = malha(v, .2, k.x, k.y, k.z, k.rot); return { o, k }; });
-  for (const [v, l] of porModelo(d.predios, (p) => p.v)) grupo(l, { v: predio(v), s: .2 }, [[1, 80, true], [2, 400, false]], {}, 7);
+  const marcos = d.marcos.map((k) => ({ k, g: grupo([k], MARCOS3D[k.tipo]({ cores: CORES_GRUTA[d.id], musgo: COBRE[d.id], rocha: ROCHA_GRUTA[d.id], cobre: COBRE[d.id] }), [[0, 36, true], [.2, 95, true], [.4, 500, false]], {}, 9, k.raio + 5) }));
+  for (const [v, l] of porModelo(d.predios, (p) => p.v)) grupo(l, predio(v), [[0, 34, true], [.2, 90, true], [.4, 400, false]], {}, 7, 8);
   malha(coroa3D(d.coroa.monolitos), .2, 0, d.coroa.y, 0, 0); malha(farol3D(), .2, 0, d.coroa.y, 0, 0);
   grupo(d.pedestais.map((p) => ({ ...p, rot: p.rot })), { v: pedestal(), s: .05 }, [[1, 45, true], [2, 220, false]], {}, 1);
   // caixas: cada uma num suporte que some de longe (o inventário mexe só na malha)
-  const mC = Mt(.05), gC = [1, 2, 3].map((q) => G(caixa3D(q).geometry({ size: .05, origin: 'none' }))), suportes = [];
-  const caixas = d.caixas.map((c, i) => { const g = gC[c.qualidade - 1], o = new THREE.Mesh(g, g.groups.length > 1 ? mC : mC[0]), s = new THREE.Group(); o.castShadow = o.receiveShadow = true; s.position.set(c.x, c.y, c.z); s.rotation.y = c.rot; s.add(o); cena.add(s); suportes.push(s); return { id: `caixa-${i}`, pos: s.position.clone(), rot: c.rot, qualidade: c.qualidade, alto: !!c.alto, malha: o }; });
+  const mC = Mt(.05), gC = [1, 2, 3].map((q) => G(caixa3D(q).geometry({ size: .05, origin: 'none' }))), suportes = [], abrindo = [];
+  // aberta: o corpo oco fica no lugar e a tampa vira para trás, presa na dobradiça
+  const vaos = {}, vao = (q) => vaos[q] ??= ['corpo', 'tampa'].map((p) => { const g = G(caixa3D(q, p).geometry({ size: .05, origin: 'none' })); if (p === 'tampa') g.translate(...DOBRADICA.map((v) => -v * .05)); return g; });
+  const abrir = (o, s, q) => { const [corpo, tampa] = vao(q), mt = (g) => (g.groups.length > 1 ? mC : mC[0]), l = new THREE.Mesh(tampa, mt(tampa)); o.geometry = corpo; o.material = mt(corpo); l.castShadow = l.receiveShadow = true; l.position.set(...DOBRADICA.map((v) => v * .05)); s.add(l); abrindo.push({ l, k: 0 }); };
+  const caixas = d.caixas.map((c, i) => { const g = gC[c.qualidade - 1], o = new THREE.Mesh(g, g.groups.length > 1 ? mC : mC[0]), s = new THREE.Group(); o.castShadow = o.receiveShadow = true; s.position.set(c.x, c.y, c.z); s.rotation.y = c.rot; s.add(o); cena.add(s); suportes.push(s); return { aberta: false, abrir() { if (!this.aberta) { this.aberta = true; abrir(o, s, c.qualidade); } }, id: `caixa-${i}`, pos: s.position.clone(), rot: c.rot, qualidade: c.qualidade, alto: !!c.alto, malha: o }; });
   // ---- borda: cortina de fitas de luz entre postes de pedra
   const uB = { tempo, foco: { value: new THREE.Vector3() }, cor: { value: new THREE.Color('#FFB04A') }, cor2: { value: new THREE.Color('#5A62E8') }, noite: { value: 0 } };
   const gB = G(new THREE.CylinderGeometry(RAIO + .9, RAIO + .9, 34, 128, 1, true)), mB = new THREE.ShaderMaterial({ uniforms: uB, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -103,10 +111,10 @@ void main(){ float a = atan(vP.z, vP.x) * ${(RAIO + .9).toFixed(1)}, y = vP.y; v
     },
     noite(v) { uB.noite.value = v; },
     atualizar(dt, cam, foco) {
-      tempo.value += dt; t -= dt; uB.foco.value.copy(foco); agora.copy(cam.quaternion);
+      tempo.value += dt; t -= dt; for (let i = abrindo.length; i--;) { const a = abrindo[i]; a.k = Math.min(1, a.k + dt * 2.6); a.l.rotation.x = -1.9 * (1 - (1 - a.k) ** 3); if (a.k === 1) abrindo.splice(i, 1); } uB.foco.value.copy(foco); agora.copy(cam.quaternion);
       if (t <= 0 || ant.p.distanceToSquared(cam.position) > 1.4 || ant.q.angleTo(agora) > .05) refazer(cam);
     },
-    sair() { geos.forEach((g) => g.dispose()); mats.forEach((x) => x.dispose()); for (const g of grupos) g.ims.forEach((i) => i.dispose()); },
+    sair() { geos.forEach((g) => g.dispose()); mats.forEach((x) => x.dispose()); for (const g of grupos) { g.ims.forEach((i) => i.dispose()); g.imS?.dispose(); } },
   };
 }
 function pedestalPoste() { const v = new Voxels(); for (let y = -8; y < 26; y++) { const w = y < 0 ? 4 : 3 - Math.floor(y / 10); v.box(-w, y, -w, w, y + 1, w, y % 6 === 0 ? '24233A' : '34334D'); } v.box(-1, 26, -1, 1, 29, 1, 'FFB84A', true); v.box(-2, 29, -2, 2, 30, 2, '24233A'); return { v, s: .2 }; }

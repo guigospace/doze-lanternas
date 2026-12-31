@@ -33,7 +33,7 @@ export function editar(jogo) {
       <div class="tq-ed-bts"><button class="botao" data-a="lados">Inverter lados</button><button class="botao" data-a="padrao">Voltar ao padrão</button><button class="botao" data-a="nao">Cancelar</button><button class="botao brasa" data-a="ok">Salvar</button></div></div><div class="tq-ed-pecas"></div>`;
     document.body.append(el); const pecas = el.querySelector('.tq-ed-pecas'), q = (s) => el.querySelector(s), peca = (c) => pecas.querySelector(`[data-c="${c}"]`), todas = () => [...pecas.querySelectorAll('[data-c]')];
     const montar = () => {   // monta no lugar padrão e depois aplica o que foi escolhido
-      pecas.innerHTML = `<div class="tq-alav" data-c="alavanca"><i></i></div><div class="tq-bts luta">${PECAS.map(bt).join('')}<div class="tq-b tq-acao" data-c="KeyE"><b>${ICONES.mao}</b><span>Interagir</span></div></div><div class="tq-topo">${bt(['menu', 'Bolsa e pausa'])}</div><div class="tq-ed-at" data-c="atalhos">${'<div></div>'.repeat(4)}</div>`;
+      pecas.innerHTML = `<div class="tq-alav" data-c="alavanca"><i>${ICONES.agacha}</i></div><div class="tq-bts luta">${PECAS.map(bt).join('')}<div class="tq-b tq-acao" data-c="KeyE"><b>${ICONES.mao}</b><span>Interagir</span></div></div><div class="tq-topo">${bt(['menu', 'Bolsa e pausa'])}</div><div class="tq-ed-at" data-c="atalhos">${'<div></div>'.repeat(4)}</div>`;
       aplicarVariaveis(op); for (const b of todas()) { const p = t.pos[b.dataset.c]; if (p && !['alavanca', 'atalhos'].includes(b.dataset.c)) por(b, p); } pintar();
     };
     const centro = (b) => { const r = b.getBoundingClientRect(); return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; };

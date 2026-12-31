@@ -69,8 +69,8 @@ export const PLANTAS = {
   carvalho: { r: .45, h: 7, arv: 1, copa: 3, e: 3 }, pinheiro: { r: .32, h: 8, arv: 1, copa: 2, e: 2.4 }, betula: { r: .22, h: 7, arv: 1, copa: 1.7, e: 2.4 }, platano: { r: .42, h: 7, arv: 1, copa: 2.8, e: 3 },
   pinheiroNeve: { r: .32, h: 7.5, arv: 1, copa: 1.9, e: 2.4 }, troncoMorto: { r: .28, h: 4, arv: 1, copa: 0, e: 1.8 }, acacia: { r: .28, h: 4.5, arv: 1, copa: 2.6, e: 3 }, salgueiro: { r: .4, h: 6, arv: 1, copa: 3, e: 3 },
   mangue: { r: .6, h: 6, arv: 1, copa: 2.6, e: 2.8 }, palmeira: { r: .24, h: 7, arv: 1, copa: 2, e: 2.2 }, bananeira: { r: .24, h: 3.4, arv: 1, copa: 1.7, e: 2 },
-  rocha: { r: .95, h: 1.5, e: 1.8 }, rochaNeve: { r: .95, h: 1.6, e: 1.8 }, rochaVermelha: { r: 1.1, h: 2.4, e: 2.2 }, serac: { r: .75, h: 3.6, e: 1.9 }, basalto: { r: 1.1, h: 2.8, e: 2 }, cristal: { r: .6, h: 1.8, e: 1.6 },
-  cacto: { r: .28, h: 2.6, e: 1.4 }, cogumelao: { r: .35, h: 3.6, copa: 2, e: 2.4 }, arbusto: { r: 0, h: 1.2, copa: 1, e: 1.4, esconde: .7 }, poste: { r: .14, h: 5, e: 2 }, entulho: { r: .8, h: .9, e: 1.8 }, tuboes: { r: 1.1, h: 1.7, e: 2.6 }, ossinhos: { r: 0, h: .5, e: 1.6 },
+  rocha: { r: .95, h: 1.5, e: 1.8 }, rochaNeve: { r: .95, h: 1.6, e: 1.8 }, rochaVermelha: { r: 1.1, h: 2.4, e: 2.2 }, serac: { r: 1, h: 3.6, e: 1.9 }, basalto: { r: 1.1, h: 2.8, e: 2 }, cristal: { r: .6, h: 1.8, e: 1.6 },
+  cacto: { r: .28, h: 2.6, e: 1.4 }, cogumelao: { r: .5, h: 3.6, copa: 2, e: 2.4 }, arbusto: { r: 0, h: 1.2, copa: 1, e: 1.4, esconde: .7 }, poste: { r: .14, h: 5, e: 2 }, entulho: { r: .8, h: .9, e: 1.8 }, tuboes: { r: 1.1, h: 1.7, e: 2.6 }, ossinhos: { r: 0, h: .5, e: 1.6 },
 };
 /** Quantos de cada recurso por mapa, tempo de renascer (s) e raio de colisão. */
 export const RECURSOS = {

@@ -10,7 +10,7 @@ export function vantagem(a, v, P) {
 }
 /** Protetor aliado por perto: fica com parte do golpe que era do jogador. Devolve o que sobra. */
 export function dividir(q, a, P) {
-  const p = P.modulos.tributos?.estudo?.tem('protetor', 4.5); if (!p || p.vida < p.vidaMax * .3) return q; p.ia.fx.sinal(p, '🛡️', { tipo: 'amigo', texto: 'Protegeu você', dur: 1.2 }); p.receberDano(q * .3, { quem: a, tipo: 'golpe' }); return q * .6;
+  const p = P.modulos.tributos?.estudo?.tem('protetor', 4.5); if (!p || p.vida < p.vidaMax * .3) return q; p.ia.fx.sinal(p, '🛡', { tipo: 'amigo', texto: 'Protegeu você', dur: 1.2 }); p.receberDano(q * .3, { quem: a, tipo: 'golpe' }); return q * .6;
 }
 export class Estudo {
   constructor(partida, comando) {

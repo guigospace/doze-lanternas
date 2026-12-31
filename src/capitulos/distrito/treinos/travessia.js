@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { limitar, amortecer, mistura, suave, sorteador } from '../../../core/util.js';
 import { Mundo } from '../../../core/mundo.js';
 import { Obra, noise, hash } from '../obra.js';
+import { semArredores } from '../arredores.js';
 import { pinheiro, saco, vaso } from '../pecas.js';
 import './travessia.css';
 // Aqui u é a direita da tela (u = −x local) e z é para a frente.
@@ -124,21 +125,22 @@ export const travessia = {
     const sol = new THREE.DirectionalLight(0xffe2b0, 3), contra = new THREE.DirectionalLight(0xffffff, 1.6), hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 2), lume = new THREE.PointLight(0xff8a30, 0, 10, 1.6), toque = globalThis.matchMedia?.('(pointer: coarse)').matches; sol.castShadow = true; sol.shadow.mapSize.setScalar(toque ? 1024 : 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03; Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 26, bottom: -20, near: 1, far: 70 }); campo.add(sol, sol.target, contra, contra.target, hemi, lume);
     const ceu = cena.background = new THREE.Color(), fog = cena.fog = new THREE.Fog(0xffffff, 40, 110), QUENTE = { ceu: COR('F3CF93'), forte: COR('FFF0B4'), hc: COR('FFE9C4'), hg: COR('C98F58'), sol: COR('FFE0A6') }, GELADO = { ceu: COR('B9CEE2'), forte: COR('D9E4EE'), hc: COR('CFE2F6'), hg: COR('8FA4BC'), sol: COR('E6EEF8') };
     const veu = P.el('trv-veu', ''), clarao = P.el('trv-sol', ''), preto = P.el('trv-preto', ''), dica = P.el('trv-dica', '');
-    const ex = P.extra('<div class="trv-l"><b data-e></b><div class="trv-m" role="img" aria-label="Temperatura do corpo"><i class="f"></i><i class="q"></i><u></u><span class="f">❄️ Frio</span><span class="q">Calor ☀️</span></div><b data-r></b></div>'), hud = ex.closest('.tr'), eEst = ex.querySelector('[data-e]'), eRel = ex.querySelector('[data-r]'), med = ex.querySelector('.trv-m'), iF = med.querySelector('i.f'), iQ = med.querySelector('i.q'); hud.classList.add('trv');
+    const ex = P.extra('<div class="trv-l"><b data-e></b><div class="trv-m" role="img" aria-label="Temperatura do corpo"><i class="f"></i><i class="q"></i><u></u><span class="f">❄ Frio</span><span class="q">Calor ☀</span></div><b data-r></b></div>'), hud = ex.closest('.tr'), eEst = ex.querySelector('[data-e]'), eRel = ex.querySelector('[data-r]'), med = ex.querySelector('.trv-m'), iF = med.querySelector('i.f'), iQ = med.querySelector('i.q'); hud.classList.add('trv');
 
     // ---------- fogo e partículas: uma chamada de desenho cada ----------
     const cubo = guarda(new THREE.BoxGeometry(1, 1, 1)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(), nada = new THREE.Matrix4().makeScale(0, 0, 0);
     const fogo = guarda(new THREE.InstancedMesh(cubo, guarda(new THREE.MeshBasicMaterial()), chamas.length)); fogo.frustumCulled = false; chamas.forEach((_, i) => fogo.setColorAt(i, COR(['FF7A1E', 'FFC23A', 'FFF2A6'][i % 3]))); campo.add(fogo);
     const NP = toque ? 170 : 300, po = guarda(new THREE.InstancedMesh(cubo, guarda(new THREE.MeshBasicMaterial({ transparent: true, opacity: .9 })), NP)); po.frustumCulled = false; campo.add(po); const flocos = Array.from({ length: NP }, () => ({ x: P.acaso(-17, 17), y: P.acaso(0, 8), z: P.acaso(-8, 28), v: P.acaso(.7, 1.3), f: P.acaso(0, 6) })), giroV = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-VENTO[0], -.06, VENTO[1]).normalize());
-    P.aoSair = () => { cena.fog = antes.fog; cena.background = antes.bg; for (const l of apagadas) l.visible = true; sol.shadow.map?.dispose(); o.dispose(); for (const x of lixo) x.dispose(); };
+    const mostra = semArredores(cena);
+    P.aoSair = () => { mostra(); cena.fog = antes.fog; cena.background = antes.bg; for (const l of apagadas) l.visible = true; sol.shadow.map?.dispose(); o.dispose(); for (const x of lixo) x.dispose(); };
 
     // ---------- estado do quadro ----------
     const anel = new THREE.Mesh(guarda(new THREE.RingGeometry(.42, .54, 28).rotateX(-Math.PI / 2)), guarda(new THREE.MeshBasicMaterial({ color: COR('FFF6DC'), transparent: true, opacity: .75, depthWrite: false, depthTest: false }))); anel.renderOrder = 5; campo.add(anel);   // onde a pessoa está
     /** Na tela de toque o medidor fica em cima: a vista sobe para a trilha aparecer abaixo dele. */
     const lente = () => { const tq = P.jogo.entrada.tq; return [[-s.u * .97, BASE + 7.7, s.z - 7.6], [-s.u * .97, BASE + (tq ? 2.3 : .8), s.z + (tq ? 6 : 5)]]; };
-    let T = 0, forca = 0, aviso = 0, passo = 0, dicaT = 0, vx = 0, vz = 0, agacha = 0, curva = 0, chiado = 0, nEv = { sol: 0, vento: 0 }; const ditas = new Set(), pos = { x: 0, y: 0, z: 0 };
+    let T = 0, forca = 0, aviso = 0, passo = 0, dicaT = 0, vx = 0, vz = 0, curva = 0, chiado = 0, nEv = { sol: 0, vento: 0 }; const ditas = new Set(), pos = { x: 0, y: 0, z: 0 };
     const diz = (chave, txt, dur = 4) => { if (ditas.has(chave)) return; ditas.add(chave); dica.textContent = txt; dicaT = dur; };
-    P.pose = () => { if (s.apaga > 0) return; if (agacha > .02) { P.descer(.2 * agacha); P.osso('PernaD', -55 * agacha, 0, 0, agacha); P.osso('PernaE', -30 * agacha, 0, 0, agacha); P.osso('Tronco', 26 * agacha, 0, 0, agacha); } if (curva > .02) { P.osso('Tronco', 24 * curva, 0, 0, curva * .8); P.osso('BracoD', -125 * curva, 0, 20, curva); P.osso('AntebracoD', -60 * curva, 0, 0, curva); } };
+    P.pose = () => { if (s.apaga > 0) return; if (curva > .02) { P.osso('Tronco', 24 * curva, 0, 0, curva * .8); P.osso('BracoD', -125 * curva, 0, 20, curva); P.osso('AntebracoD', -60 * curva, 0, 0, curva); } };
     const veste = (dt) => {
       T += dt; const f = frio(s.z), ev = s.ev, quer = ev.fase === 'forte' && s.apaga <= 0 ? 1 : 0, eSol = ev.tipo === 'sol'; forca = amortecer(forca, quer, quer ? 7 : 3, dt); aviso = amortecer(aviso, ev.fase === 'aviso' ? 1 : 0, 6, dt); const fs = eSol ? forca : 0, fv = eSol ? 0 : forca, as = eSol ? aviso * (.5 + .5 * Math.sin(T * 12)) : 0;
       ceu.lerpColors(QUENTE.ceu, GELADO.ceu, f).lerp(QUENTE.forte, fs * .8 + as * .3).lerp(GELADO.forte, fv); fog.color.copy(ceu); fog.near = mistura(46, 26, f) - fv * 14; fog.far = mistura(125, 82, f) - fv * 34;
@@ -166,7 +168,7 @@ export const travessia = {
     const desmaia = () => { s.desmaios++; s.apaga = 2; vx = vz = 0; P.erro(s.T > 0 ? 'Calor demais!' : 'Frio demais!'); P.som('dor'); a.tocar('Death', { manter: true, vel: 1.4 }); };
 
     return {
-      espera(dt) { poe(0); veste(dt); eEst.textContent = 'No sol'; eRel.textContent = '☀️ —'; P.placar(`${FIM} m`); },
+      espera(dt) { poe(0); veste(dt); eEst.textContent = 'No sol'; eRel.textContent = '☀ —'; P.placar(`${FIM} m`); },
       passo(dt, t) {
         const ev = s.ev; if (t < .1) diz('trilha', 'Siga a trilha até a bandeira.', 3.5);
         if (s.chegou) { s.chegou += dt; a.laco('Idle'); veste(dt); return s.chegou > 1.1; }
@@ -189,13 +191,13 @@ export const travessia = {
         pos.x = -s.u + vx * dt; pos.z = limitar(s.z + vz * dt, -4, FIM + 3); mundo.resolver(pos, .32, 1.6); let u = -pos.x; if (fora(u, pos.z) > 0) { const D = desvio(pos.z), q = reto(pos.z), L = larg(pos.z); u = D && Math.abs(u - D) - L < Math.abs(u) - q ? limitar(u, D - L, D + L) : limitar(u, -q, q); }
         s.u = u; s.z = pos.z; s.melhor = Math.max(s.melhor, limitar(s.z / (FIM - 2.4), 0, 1)); a.laco(v > 3.4 ? (a.tem('Correr') ? 'Correr' : 'Run') : v > .3 ? 'Walk' : 'Idle', .14, v > 3.4 ? limitar(v / 5, .7, 1.4) : 1); if (v > .4) { const alvo = Math.atan2(vx, vz), g = a.rot - P.raiz.rotation.y, df = Math.atan2(Math.sin(alvo - g), Math.cos(alvo - g)); poe(g + df * Math.min(1, dt * 12)); } else poe();
         if ((passo += v * dt) > 1.5) { passo = 0; P.som(fonte?.tipo === 'agua' ? 'agua' : 'passo', { vol: fonte?.tipo === 'agua' ? .25 : .8, tom: quente ? 1 : 1.5 }); }
-        agacha = amortecer(agacha, ab && v < .5 && ev.fase !== 'calma' ? 1 : 0, 9, dt); curva = amortecer(curva, exposto ? 1 : 0, 9, dt);
+        curva = amortecer(curva, exposto ? 1 : 0, 9, dt);
         // o que falta aprender aparece na hora em que serve
         const pf = s.fontes.find((q) => q.z > s.z - 1 && q.z - s.z < 9 && Math.abs(q.u - s.u) < 8); if (pf && ev.fase === 'calma' && s.T * sinal > .22) diz(pf.tipo, pf.tipo === 'agua' ? 'Entre na água para se refrescar. Só ela baixa o calor.' : 'Chegue perto do fogo. Só ele tira o frio.', 3.5);
         if (ab && ev.fase === 'forte') diz('abrigo' + tipo, quente ? 'A sombra segura o sol, mas o calor continua subindo.' : 'A pedra segura o vento, mas o frio continua subindo.', 3.5);
         bifs.forEach((b, i) => { if (ev.fase === 'calma' && s.z > b.z - 5 && s.z < b.z + 9) diz('bif' + i, `Curto em frente, ou longo e protegido à ${b.m > 0 ? 'direita' : 'esquerda'}?`, 3); }); if (s.z > PASSO0 + 2) diz('troca', 'O calor ficou para trás. Agora vem o frio!', 3.5);
         const txt = tregua ? 'Seguro' : fonte ? (quente ? 'Na água' : 'No fogo') : ab ? (quente ? 'Na sombra' : 'Abrigado') : quente ? 'No sol' : 'No vento'; if (eEst.textContent !== txt) eEst.textContent = txt; eEst.className = exposto ? 'mau' : tregua || ab || fonte ? 'bom' : '';
-        const ic = ev.tipo === 'sol' ? '☀️' : '💨', rel = tregua ? 'Trégua' : ev.fase === 'calma' ? `${ic} em ${Math.ceil(ev.t)} s` : ev.fase === 'aviso' ? `${ic} já vem!` : `${ic} ${Math.ceil(ev.t)} s`; if (eRel.textContent !== rel) eRel.textContent = rel; eRel.className = ev.fase === 'forte' ? 'mau' : ev.fase === 'aviso' ? 'avisa' : '';
+        const ic = ev.tipo === 'sol' ? '☀' : '💨', rel = tregua ? 'Trégua' : ev.fase === 'calma' ? `${ic} em ${Math.ceil(ev.t)} s` : ev.fase === 'aviso' ? `${ic} já vem!` : `${ic} ${Math.ceil(ev.t)} s`; if (eRel.textContent !== rel) eRel.textContent = rel; eRel.className = ev.fase === 'forte' ? 'mau' : ev.fase === 'aviso' ? 'avisa' : '';
         P.placar(`Faltam ${Math.max(0, Math.ceil(FIM - 2.4 - s.z))} m`); s.sobra = Math.max(0, P.dur - t);
         if (s.z >= FIM - 2.6) { s.melhor = 1; s.chegou = .01; vx = vz = 0; dica.textContent = ''; P.acerto('Você chegou!', [-s.u, BASE + 1.4, s.z], 1.2); a.tocar(a.tem('Cheer') ? 'Cheer' : 'PickUp'); }
         veste(dt);

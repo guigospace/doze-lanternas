@@ -1,11 +1,12 @@
 // sobrevivencia.js — fome, sede, calor; coleta com gesto por recurso; pesca, esfola, fogo, abrigo e sono.
-import { RECEITAS, item } from '../../dados/itens.js';
+import { RECEITAS, item, duasMaos } from '../../dados/itens.js';
 import { limitar, amortecer } from '../../core/util.js';
 import { objeto } from '../vida/objetos.js';
 import { minijogo, canal, trabalho, d2, hab, fatorVel, sumir, Cubos, conheceVeneno, chaoLivre } from '../vida/comum.js';
 import { lareira, sensacaoCom, ritmoDoCalor } from '../vida/calor.js';
 import { laco, PEIXES, sortearPeixe } from '../../core/minijogos/index.js';
 import * as THREE from 'three';
+import { TochaMao } from '../luta/tocha.js';
 export async function instalar(partida) {
   const { jogo, mundo, eventos } = partida, r = partida.r, j = () => partida.jogador, inv = () => partida.modulos.inventario, H = (h) => hab(partida, h);
   const chamas = new Cubos(partida.cena, 260, { brilho: true }), fumaca = new Cubos(partida.cena, 160, { opacidade: .4 }), abrigos = [], pontos = [];
@@ -78,15 +79,22 @@ export async function instalar(partida) {
     });
   }
   S.cozinhar = (titulo) => trabalho(partida, titulo, 3, 'forrageio', { segura: false, base: .6 });
-  S.acenderTocha = async () => { if (S.tocha) { S.tocha.t += item('tochaMao').duracao; return true; } const perto = inv().fogoPerto(); if (!perto) { const { cancelado } = await trabalho(partida, 'Acendendo a tocha', 1.8, 'oficio', { segura: false, base: .6 }); if (cancelado) return false; } S.tocha = { t: item('tochaMao').duracao }; jogo.audio.tocar('fogo'); return true; };
+  /** A tocha fica na mão esquerda, no lugar do escudo. Usar de novo apaga, e o que sobrou dela vale na próxima. */
+  let mao = null, resto = 0; const semTocha = (t = 0) => { S.tocha = null; resto = t; mao?.dispose(); mao = null; };
+  const podeTocha = () => { const arma = duasMaos(j().arma); if (!inv().escudo && !arma) return true; jogo.audio.tocar('erro'); jogo.ui.aviso(arma ? `Guarde a arma primeiro: ${item(j().arma).nome} ocupa as duas mãos` : 'Guarde o escudo primeiro: a tocha vai na mão esquerda', 'ruim', 3.5); return false; };
+  S.usarTocha = async () => {
+    if (S.tocha) { semTocha(S.tocha.t); jogo.audio.tocar('interagir'); jogo.ui.aviso(`Tocha apagada. Ainda dura ${Math.ceil(resto)} s`, '', 3); return; } if (!podeTocha()) return;
+    if (!inv().fogoPerto()) { const { cancelado } = await trabalho(partida, 'Acendendo a tocha', 1.8, 'oficio', { segura: false, base: .6 }); if (cancelado || S.tocha || !inv().contar('tochaMao') || !podeTocha()) return; }
+    S.tocha = { t: resto || item('tochaMao').duracao }; resto = 0; mao = new TochaMao(j().ator); jogo.audio.tocar('fogo');
+  };
   function fogos(dt) {
     let k = 0; const p = j().pos, l = [...partida.fogos].filter((f) => f.lenha > 0 && f.malha).sort((a, b) => d2(a.pos, p) - d2(b.pos, p));
     for (const f of partida.fogos) { if (!f.malha) continue; if (f.lenha <= 0) { f.calor = 0; continue; }
       const chuva = mundo.clima === 'chuva' && !abrigos.some((a) => d2(a.pos, f.pos) < 2.4); f.lenha -= dt * (chuva ? 1.4 : 1); f.calor = 14 + 12 * Math.min(1, f.lenha / 40); if (f.lenha <= 0) { f.calor = 0; if (d2(f.pos, p) < 25) jogo.ui.aviso('A fogueira apagou', '', 3); }
       f.t -= dt; if (f.t <= 0) { f.t = 11; partida.barulho(f.pos, partida.noite ? 62 : 44, j()); }
       if (d2(f.pos, p) < 90) { f.em = (f.em || 0) + dt; if (f.em > .045) { f.em = 0; const a = Math.random() * 6.28, q = Math.random() * .22; chamas.emitir({ x: f.pos.x + Math.sin(a) * q, y: f.pos.y + .15, z: f.pos.z + Math.cos(a) * q, vy: 1 + Math.random(), vida: .55 + Math.random() * .3, tam: .16, cresce: -.6, cor: [0xfff2a6, 0xffc23a, 0xff7a1e, 0xd8341c][Math.floor(Math.random() * 4)] }); if (Math.random() < .28) fumaca.emitir({ x: f.pos.x, y: f.pos.y + 1, z: f.pos.z, vx: .4, vy: 1.7, vz: .15, vida: 7, tam: .22, cresce: 3.4, cor: 0x8b8f9c }); } } }
-    for (const lu of luzes) { const f = l[k++]; if (f) { lu.position.set(f.pos.x, f.pos.y + .9, f.pos.z); lu.intensity = (partida.noite ? 26 : 8) * (.85 + Math.random() * .15); } else if (S.tocha && !luzes._t) { luzes._t = 1; lu.position.set(p.x, p.y + 1.7, p.z); lu.intensity = (partida.noite ? 17 : 4) * (.88 + Math.random() * .12); } else lu.intensity = 0; } luzes._t = 0;
-    if (S.tocha) { S.tocha.t -= dt * (mundo.clima === 'chuva' ? 2 : 1); const a = j().ator; if (Math.random() < dt * 22) chamas.emitir({ x: a.pos.x + Math.sin(a.rot + 1.3) * .35, y: a.pos.y + 1.25, z: a.pos.z + Math.cos(a.rot + 1.3) * .35, vy: 1.1, vida: .4, tam: .1, cresce: -.5, cor: Math.random() < .5 ? 0xffc23a : 0xff7a1e }); if (partida.noite && (S.tocha.b = (S.tocha.b || 0) - dt) <= 0) { S.tocha.b = 9; partida.barulho(a.pos, 34, j()); } if (S.tocha.t <= 0) { S.tocha = null; jogo.ui.aviso('A tocha se apagou', '', 3); } }
+    for (const lu of luzes) { const f = l[k++]; if (f) { lu.position.set(f.pos.x, f.pos.y + .9, f.pos.z); lu.intensity = (partida.noite ? 26 : 8) * (.85 + Math.random() * .15); } else if (S.tocha && !luzes._t) { luzes._t = 1; lu.position.copy(mao.chama); lu.position.y += .1; lu.intensity = (partida.noite ? 17 : 4) * (.88 + Math.random() * .12); } else lu.intensity = 0; } luzes._t = 0;
+    if (S.tocha) { S.tocha.t -= dt * (mundo.clima === 'chuva' ? 2 : 1); const a = j().ator; mao.costas = !!j().escala || j().nadando; if (Math.random() < dt * 20) chamas.emitir({ x: mao.chama.x, y: mao.chama.y + .02, z: mao.chama.z, vy: 1, vida: .35, tam: .06, cresce: -.5, cor: Math.random() < .5 ? 0xffc23a : 0xff7a1e }); if (partida.noite && (S.tocha.b = (S.tocha.b || 0) - dt) <= 0) { S.tocha.b = 9; partida.barulho(a.pos, 34, j()); } if (!inv().contar('tochaMao') || j().vida <= 0 || duasMaos(j().arma)) semTocha(S.tocha.t); else if (S.tocha.t <= 0) { semTocha(); inv().remover('tochaMao', 1); jogo.ui.aviso(inv().contar('tochaMao') ? 'A tocha queimou até o fim. Você tem outra na bolsa' : 'A tocha queimou até o fim', '', 3); } }
     chamas.atualizar(dt); fumaca.atualizar(dt);
   }
   // ---- coleta ----
@@ -166,7 +174,7 @@ export async function instalar(partida) {
     conta += dt; if ((tAgua -= dt) <= 0) { tAgua = .25; temAgua = aguaPerto(); if (temAgua) { const p = j().pos; pAgua.x = p.x + 1.1; pAgua.z = p.z; pAgua.y = p.y; } else pAgua.x = 1e6; for (const p of pontos) if (p.volta > 0 && (p.volta -= .25) <= 0) { p.peixe = 3; p.malha.visible = true; } }
     if (!S.dormindo) { necessidades(dt); temperatura(dt); } efeitos(dt);
   };
-  S.sair = () => { chamas.dispose(); fumaca.dispose(); luzes.forEach((l) => l.removeFromParent()); abrigos.forEach((a) => sumir(a.malha)); veu.remove(); };
+  S.sair = () => { semTocha(); chamas.dispose(); fumaca.dispose(); luzes.forEach((l) => l.removeFromParent()); abrigos.forEach((a) => sumir(a.malha)); veu.remove(); };
   return S;
 }
 

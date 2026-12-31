@@ -13,12 +13,14 @@ import { palanque, sino as fazSino } from './pecas.js';
 import { Morador, Bicho } from './gente.js';
 import { farolDoDistrito } from './farois.js';
 import { cerimonia } from './cerimonia.js';
+import { arredores } from './arredores.js';
 const CENARIOS = import.meta.glob('./cenarios/d*.js'), TREINOS = import.meta.glob('./treinos/index.js');
 
 export default async function (jogo, par = {}) {
   const e = jogo.estado, d = distrito(e.tributo.distrito), def = (await CENARIOS[`./cenarios/d${String(d.id).padStart(2, '0')}.js`]()).default;
   const cena = new THREE.Scene(), luz = iluminar(cena, def.ceu), mundo = new MundoDistrito(def.mundo);
   terreno(cena, mundo, def.terreno); const agua = def.agua ? aguaVoxel(cena, def.mundo.agua, def.agua.cor, def.agua) : null;
+  const longe = arredores(cena, d, luz, { f: def.mundo.altura, ...def.terreno, agua: def.mundo.agua ?? null });
   const obra = new Obra(cena, mundo), festa = obra.festa = new Obra(cena, null, { bloco: 0 }); def.construir(obra, { cena });
   const pr = { y: mundo.alturaEm(def.praca.x, def.praca.z), ...def.praca }; let badalo;
   obra.em(pr.x, pr.z, pr.rot, () => palanque(obra, d.cores, { cor: def.palanque }), pr.y); farolDoDistrito(obra, mundo, d, pr);
@@ -142,7 +144,7 @@ export default async function (jogo, par = {}) {
       sSino.position.y = pr.y + 3.9 + Math.sin(jogo.tempo * 3) * .12; const alvo = maximo ? 1 - Math.max(0, pontos) / maximo : 0; if (Math.abs(alvo - dia) > .002) { dia = amortecer(dia, alvo, .9, dt); if ((tl -= dt) <= 0) { tl = .05; entardecer(); } }
       luz.seguir(jogador.pos);
     },
-    sair() { fase = 'fora'; sinal.abort(); cerim?.sair(); jogador.dispose(); for (const m of moradores) m.dispose(); for (const b of bichos) b.dispose(); obra.dispose(); festa.dispose(); for (const p of postos) p.o.dispose(); jogo.audio.musica(null); },
+    sair() { fase = 'fora'; sinal.abort(); cerim?.sair(); jogador.dispose(); for (const m of moradores) m.dispose(); for (const b of bichos) b.dispose(); obra.dispose(); festa.dispose(); longe?.dispose(); for (const p of postos) p.o.dispose(); jogo.audio.musica(null); },
   };
 }
 
@@ -151,6 +153,6 @@ const LANTERNINHA = '<svg viewBox="0 0 74 98"><path d="M37 0v12" stroke="#3a2a22
 function marcador(icone) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.fillStyle = '#f4e4c4'; g.beginPath(); g.moveTo(64, 122); g.lineTo(44, 96); g.lineTo(14, 96); g.lineTo(14, 10); g.lineTo(114, 10); g.lineTo(114, 96); g.lineTo(84, 96); g.fill();
-  g.strokeStyle = '#a9764e'; g.lineWidth = 5; g.strokeRect(20, 16, 88, 74); g.font = '54px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a2018'; g.fillText(icone, 64, 56);
+  g.strokeStyle = '#a9764e'; g.lineWidth = 5; g.strokeRect(20, 16, 88, 74); g.font = '52px "Lanternas Icones", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a2018'; g.fillText(icone, 64, 56);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, toneMapped: false, transparent: true })); s.scale.setScalar(.85); return s;
 }

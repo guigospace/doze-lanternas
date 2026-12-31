@@ -38,10 +38,18 @@ function sentar(p, nome, chao) {
   if (!nomes.has('Saia') && p.group.getObjectByName('Saia')) { const g = giro(...K.Saia).clone(), b = new THREE.Quaternion(); l.push(new THREE.QuaternionKeyframeTrack('Saia.quaternion', T, F.flatMap((f) => b.clone().slerp(g, f).toArray()))); }
   const c = new THREE.AnimationClip(nome, DUR, l); c.userData = {}; return c;
 }
+/** Pegar, entregar, mexer em algo: o do motor dobra os joelhos até o chão; aqui a pessoa fica em pé e só estende o braço. */
+function pegar(p) {
+  const id = p.clips.Idle, DUR = 1, T = [0, .3, .5, .62, DUR], F = [0, .85, 1, 1, 0], l = [], K = { Tronco: [9, -7, 0], Cabeca: [7, 4, 0], BracoD: [-56, 0, 4], AntebracoD: [-20, 0, 0], BracoE: [6, 0, 3] };
+  for (const t of id.tracks) { const [osso, tipo] = t.name.split('.'), v0 = Array.from(t.values.slice(0, t.getValueSize())); if (tipo !== 'quaternion' || !K[osso]) { l.push(new t.constructor(t.name, [0, DUR], [...v0, ...v0])); continue; }
+    const b = em(t, 0), g = giro(...K[osso]).clone().multiply(b); l.push(new THREE.QuaternionKeyframeTrack(t.name, T, F.flatMap((f) => b.clone().slerp(g, f).toArray()))); }
+  const c = new THREE.AnimationClip('PickUp', DUR, l); c.userData = { impact: .5 }; return c;
+}
 const guardado = (p, nome, chave, fazer) => { const id = p.clips.Idle, l = feitos.get(id); Object.defineProperty(p.clips, nome, { configurable: true, enumerable: true, get: () => l[chave] ??= fazer(), set(v) { Object.defineProperty(p.clips, nome, { value: v, writable: true, configurable: true, enumerable: true }); } }); };
 export function clipesDoCorpo(p) {
   const id = p.clips.Idle; if (!id || !p.group.getObjectByName('Quadril') || !p.group.getObjectByName('PernaD')) return;
   let l = feitos.get(id); if (!l) { l = [salto(p), p.config?.leftWeapon === 'shield' ? correr(p) : null]; feitos.set(id, l); }
   const saia = !!p.group.getObjectByName('Saia'); guardado(p, 'Cadeira', saia ? 'cadeiraSaia' : 'cadeira', () => sentar(p, 'Cadeira', false)); if (saia) guardado(p, 'Sit', 'sitSaia', () => sentar(p, 'Sit', true));
+  guardado(p, 'PickUp', 'pegar', () => pegar(p));
   p.clips.Salto = l[0]; if (l[1]) p.clips.Correr = l[1]; else delete p.clips.Correr;
 }

@@ -13,7 +13,7 @@ export const ESTILOS = {
   vingativo: { nome: 'Vingativo', icone: '💢', agressividade: .6, cautela: .3, lealdade: .55, habs: ['forca', 'tempera'], frase: 'persegue até o fim quem fez mal a ele', dica: 'Só comece a briga se for terminar. Depois do primeiro golpe, não desiste.', ajuda: 'Bate mais forte em quem feriu você.' },
   traidor: { nome: 'Traidor', icone: '🎭', agressividade: .55, cautela: .5, lealdade: .05, habs: ['laminas', 'oficio'], frase: 'faz alianças e ataca quando o amigo está fraco', dica: 'Ataca quem está ferido. Mostre-se forte e nunca confie.', ajuda: 'Você conhece o jogo dele: recebe um aviso antes de qualquer traição.' },
   incendiario: { nome: 'Incendiário', icone: '🔥', agressividade: .65, cautela: .4, lealdade: .35, habs: ['oficio', 'medicina'], frase: 'joga fogo para tirar os outros do esconderijo', dica: 'Saia do círculo antes de o fogo cair. Dentro da água, as chamas não pegam.', ajuda: 'Joga fogo em quem ataca vocês.' },
-  protetor: { nome: 'Protetor', icone: '🛡️', agressividade: .45, cautela: .4, lealdade: .95, habs: ['hastes', 'medicina'], frase: 'defende o parceiro de distrito acima de tudo', dica: 'Se derrotar o parceiro dele, espere uma fúria enorme.', ajuda: 'Fica com parte dos golpes que você levaria.' },
+  protetor: { nome: 'Protetor', icone: '🛡', agressividade: .45, cautela: .4, lealdade: .95, habs: ['hastes', 'medicina'], frase: 'defende o parceiro de distrito acima de tudo', dica: 'Se derrotar o parceiro dele, espere uma fúria enorme.', ajuda: 'Fica com parte dos golpes que você levaria.' },
 };
 export const IDS_ESTILOS = Object.keys(ESTILOS);
 const PUXA = { leal: 'carismatico', sobrevivente: 'sobrevivente', oportunista: 'furtivo', estrategista: 'cacador', cacador: 'lutador', impulsivo: 'vingativo' };

@@ -1,4 +1,5 @@
 // corpo.js — agilidade (engenho de obstáculos), furtividade (olho-vigia), fôlego (tanque de pérolas).
+import { semArredores } from '../arredores.js';
 import * as THREE from 'three';
 import { limitar, amortecer } from '../../../core/util.js';
 const PI = Math.PI;
@@ -101,7 +102,7 @@ export const folego = {
     for (let i = 0; i < 6; i++) nasce(-2.2 - i * 1.05, 1, i % 2 ? -1 : 1); for (let i = 0; i < 6; i++) nasce(-8.9 - (i % 3) * 1.1, 3, i % 2 ? -1 : 1); s.pedras = pedras;
     // dentro d'água, a neblina e o fundo são da água; tudo volta ao sair (a lente quem devolve é o palco)
     const f = P.cena.fog, bg = P.cena.background, foto = f && { cor: f.color.clone(), near: f.near, far: f.far, density: f.density }, azul = new THREE.Color(agua), fundo = azul.clone(); P.cena.background = fundo; cam.fov = FOV; cam.updateProjectionMatrix();
-    const veu = P.el('tr-agua', ''), ex = P.extra(`<div class="tr-bolhas" role="img" aria-label="Ar">${'<i></i>'.repeat(8)}</div>`), bol = [...ex.querySelectorAll('i')]; P.aoSair = () => { halo.geometry.dispose(); halo.material.dispose(); parede.dispose(); geo.dispose(); matP.dispose(); if (f) { f.color.copy(foto.cor); if (foto.near !== undefined) { f.near = foto.near; f.far = foto.far; } if (foto.density !== undefined) f.density = foto.density; } P.cena.background = bg; };
+    const veu = P.el('tr-agua', ''), ex = P.extra(`<div class="tr-bolhas" role="img" aria-label="Ar">${'<i></i>'.repeat(8)}</div>`), bol = [...ex.querySelectorAll('i')]; const mostra = semArredores(P.cena); P.aoSair = () => { mostra(); halo.geometry.dispose(); halo.material.dispose(); parede.dispose(); geo.dispose(); matP.dispose(); if (f) { f.color.copy(foto.cor); if (foto.near !== undefined) { f.near = foto.near; f.far = foto.far; } if (foto.density !== undefined) f.density = foto.density; } P.cena.background = bg; };
     let T = 0, bolha = 0, bate = 0, incl = .1, vira = 1, lado = 1, emb = .25, topo = 0, mede = 0; const eul = new THREE.Euler(0, 0, 0, 'YXZ'), meio = new THREE.Vector3(), tela = new THREE.Vector3();
     P.pose = () => { const k = limitar(Math.hypot(s.vx, s.vy) / 2, .3, 1), w = T * (3 + k * 7); P.osso('PernaD', Math.sin(w) * 28 * k, 0, 0); P.osso('PernaE', -Math.sin(w) * 28 * k, 0, 0); if (k < .4) { P.osso('BracoD', -35 + Math.sin(T * 2) * 20, 0, 50); P.osso('BracoE', -35 - Math.sin(T * 2) * 20, 0, -50); } else { const b = (Math.sin(T * 4) + 1) / 2; P.osso('BracoD', -172 + b * 95, 0, 8 + b * 34); P.osso('BracoE', -172 + b * 95, 0, -8 - b * 34); } P.osso('Cabeca', -22 * k, 0, 0); };
     const corpo = (dt) => {

@@ -135,6 +135,18 @@ export function tocha({ semente = 1 } = {}) {
   return { voxels: v, size: PIXEL, light: [0, 44, 0] };
 }
 
+// ---------------- TOCHA DE MÃO (voxel 2,5 cm, ~50 cm; a origem é onde a mão segura) ----------------
+export function tochaMao({ semente = 1 } = {}) {
+  const v = new Voxels();
+  v.box(0, -5, 0, 2, 9, 2, (x, y) => (y % 4 === 0 ? PAL.madeiraE : PAL.madeira));
+  v.box(-1, 9, -1, 3, 13, 3, (x, y, z) => (y === 9 || y === 12 ? PAL.cascaE : (x + y + z) % 3 ? 'D9C39A' : 'B99A66'));
+  for (let y = 13; y < 20; y++) for (let x = -2; x <= 3; x++) for (let z = -2; z <= 3; z++) {
+    const r = 2.5 - (y - 13) * .34, d = Math.hypot(x - .5, z - .5); if (d > r + hash(x, y, z, semente) * .5) continue;
+    const t = (y - 13) / 7 + d * .12; v.set(x, y, z, t < .3 ? PAL.chama1 : t < .6 ? PAL.chama2 : t < .85 ? PAL.chama3 : PAL.chama4, true);
+  }
+  return { voxels: v, size: PIXEL };
+}
+
 // ---------------- CERCA (voxel 2,5 cm; segmento de ~1,8 m) ----------------
 export function cerca({ vaos = 3 } = {}) {
   const v = new Voxels(), vao = 24;
@@ -159,7 +171,7 @@ export function tufoGrama({ semente = 1 } = {}) {
   return { voxels: v, size: PIXEL };
 }
 
-const FABRICAS = { arvore, pedra, caixote, barril, tocha, cerca, tufoGrama };
+const FABRICAS = { arvore, pedra, caixote, barril, tocha, tochaMao, cerca, tufoGrama };
 const DEFINICOES = Object.fromEntries(Object.entries(FABRICAS).map(([n, f]) => [n, defineObject(f)]));
 
 // Cria a malha de um objeto. Extras (como o ponto de luz da tocha) vão em mesh.userData.

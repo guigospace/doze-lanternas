@@ -30,8 +30,7 @@ export function cerimonia(ctx) {
 
   // ---- noite ----
   for (const m of festa.malhas) m.visible = false;   // os varais são recolhidos: nada entre a câmera e o céu
-  luz.sol.color.set(0x8fa4e8); luz.sol.intensity = .95; luz.dir.set(-.45, 1, .5).normalize(); luz.hemi.color.set(0x4a5a98); luz.hemi.groundColor.set(0x2a2438); luz.hemi.intensity = 1.25; cena.background.set(0x0f1530); if (cena.fog) { cena.fog.color.set(0x0f1530); cena.fog.near = 22; cena.fog.far = 95; } if (agua) agua.material.color.multiplyScalar(.35);
-  if (d.id !== 12) { const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < 500; i++) { const a = r() * 6.28, b = .08 + r() * 1.4; p.push(Math.cos(a) * Math.cos(b) * 260, Math.sin(b) * 260, Math.sin(a) * Math.cos(b) * 260); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const s = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 1.6, sizeAttenuation: false, fog: false })); cena.add(s); limpar.push(g); }
+  luz.sol.color.set(0x8fa4e8); luz.sol.intensity = .95; luz.dir.set(-.45, 1, .5).normalize(); luz.hemi.color.set(0x4a5a98); luz.hemi.groundColor.set(0x2a2438); luz.hemi.intensity = 1.25; cena.background.set(0x0f1530); if (cena.fog) { cena.fog.color.set(0x0f1530); if (d.id === 12) { cena.fog.near = 22; cena.fog.far = 95; } } if (agua) agua.material.color.multiplyScalar(.35);
   luz.seguir({ x: pr.x + sn * 4, y: pr.y, z: pr.z + cs * 4 });
   const L = [[0, 3.1, 2.2, 0xffb868, 16, 9], [-4, 3, 6, 0xffa040, 20, 11], [4, 3, 6, 0xffa040, 20, 11], [0, 3, 9.6, 0xffa040, 16, 11]]; lampadas.forEach((l, i) => { const [x, y, z, c, f, q] = L[i]; l.position.copy(V(x, y, z)); l.color.set(c); l.distance = q; l.userData.f = f; l.intensity = f; });
   const enf = new Obra(cena, null, { bloco: 0 }); enf.em(pr.x, pr.z, pr.rot, () => { for (const x of [-2, -.7, .7, 2]) { lanternaFixa(enf, x, 2.8, -1.1, 'FFC060', 1.14); } }, pr.y); enf.finalizar(false);

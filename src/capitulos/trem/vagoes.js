@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { Voxels, mesh, mix, darken, hash } from 'guigo-voxel-engine';
 import { sorteador, limitar } from '../../core/util.js';
+import { Obra } from '../distrito/obra.js';
+import { veludo, seda, listra, marmore, nobre, metal, cortina } from '../capital/luxo.js';
 export const PASSO = 14, COMP = 13, FIM = PASSO * 2 + COMP;   // vagão i ocupa z de i*14 a i*14+13
 const ESTILO = [
   { par: '3B2E52', par2: '4A3A66', chao: '5A3A2C', tapete: '8E2F2A', friso: 'D9A441', teto: '2A2340' },
@@ -15,7 +17,7 @@ function casco(i) {
   v.box(-22, -1, 0, 22, 0, L, (x, y, z) => (Math.abs(x + .5) < 6 ? (Math.abs(x + .5) > 5 ? e.friso : (z + Math.abs(x)) % 12 === 0 ? darken(e.tapete, .75) : e.tapete) : (x % 4 === 0 ? darken(e.chao, .75) : mix(e.chao, darken(e.chao, .85), hash(x >> 2, 0, z >> 4)))));
   for (const s of [-1, 1]) for (let z = 0; z < L; z++) for (let y = 0; y < 29; y++) {
     if (jan(z, y)) continue;
-    const c = quadro(z, y) ? e.friso : y < 8 ? (z % 6 === 0 ? darken(e.par, .6) : darken(e.par, .8)) : y === 8 ? e.friso : (z % 12 < 6 ? e.par : e.par2);
+    const c = quadro(z, y) ? e.friso : y < 8 ? (z % 6 === 0 ? darken(e.par, .6) : darken(e.par, .8)) : y === 8 ? e.friso : (y % 5 === 1 && (z + (y % 10 === 1 ? 0 : 3)) % 6 === 2 ? mix(e.par2, e.friso, .24) : z % 12 < 6 ? e.par : e.par2);   // papel de parede listrado com pontos dourados
     v.set(s < 0 ? -22 : 21, y, z, c);
     v.set(s < 0 ? -23 : 22, y, z, quadro(z, y) ? 'D9A441' : y >= 25 ? 'B5382A' : y < 3 ? '141828' : y === 5 ? 'E0A640' : '232C50');
   }
@@ -27,46 +29,56 @@ function casco(i) {
   for (let z = 8; z < L; z += 25) v.box(-3, 30, z, 3, 31, z + 4, 'FFD890', true);
   const m = mesh(v, { size: .1, origin: 'none' }); m.position.z = i * PASSO; return m;
 }
-// ---------- mobília (5 cm) ----------
-const M = { mad: '6B4024', madC: '8A5630', madE: '432817', lat: 'D9A441', pano: 'F0E2C2' };
-const mesa = (v, x, z, pano) => { v.box(x - 10, 14, z - 9, x + 10, 15, z + 9, pano || M.mad); if (pano) for (const s of [-10, 9]) v.box(x + s, 9, z - 9, x + s + 1, 14, z + 9, (a, y, b) => ((b + 40) % 4 < 2 || y > 10 ? darken(pano, .9) : null) || darken(pano, .8)); v.box(x - 2, 1, z - 2, x + 2, 14, z + 2, M.madE); v.box(x - 5, 0, z - 5, x + 5, 1, z + 5, M.madE); };
-const cadeira = (v, x, z, s, c) => { v.box(x - 5, 7, z - 5, x + 5, 9, z + 5, c); v.box(x - 5, 9, z + (s > 0 ? -5 : 3), x + 5, 21, z + (s > 0 ? -3 : 5), (a, y) => (y === 20 ? M.lat : a % 4 === 0 ? darken(c, .8) : c)); for (const a of [-5, 4]) for (const b of [-5, 4]) v.box(x + a, 0, z + b, x + a + 1, 7, z + b + 1, M.madE); };
-const sofa = (v, s, z0, z1, c) => { const X = s * 42, a = Math.min(X, X - s * 16), b = Math.max(X, X - s * 16); v.box(a, 2, z0, b, 9, z1, (x, y, z) => (y === 8 && z % 12 === 0 ? darken(c, .7) : c)); const e = Math.min(X, X - s * 4); v.box(e, 9, z0, e + 4, 19, z1, (x, y, z) => ((z % 6 === 3 && y % 5 === 3) ? M.lat : darken(c, .85))); for (const z of [z0, z1 - 3]) v.box(a, 9, z, b, 14, z + 3, darken(c, .75)); };
-const abajur = (v, x, y, z) => { v.box(x - 1, y, z - 1, x + 1, y + 5, z + 1, M.lat); v.cylinder(x, z, y + 5, y + 10, (k) => 4.5 - (k - y - 5) * .5, 'FFC873', true); };
-function mobiliaA() {
-  const v = new Voxels();
-  for (const [z0, c] of [[10, '7A2F3A'], [62, '2F5B57']]) {   // cabines-leito com cortina
-    v.box(-42, 6, z0, -22, 10, z0 + 40, M.mad); v.box(-41, 10, z0 + 1, -23, 13, z0 + 39, M.pano); v.box(-41, 13, z0 + 12, -22, 14, z0 + 39, c); v.box(-41, 13, z0 + 2, -24, 16, z0 + 10, 'FFFFFF');
-    v.box(-42, 32, z0, -24, 35, z0 + 40, M.mad); v.box(-41, 35, z0 + 1, -25, 38, z0 + 39, c);
-    for (const z of [z0 - 1, z0 + 40]) v.box(-42, 0, z, -21, 48, z + 1, (x, y) => (y % 16 === 0 ? M.lat : M.madE));
-    v.box(-22, 48, z0, -21, 49, z0 + 40, M.lat); for (let z = z0; z < z0 + 9; z++) v.box(-22 + (z % 2), 4, z, -21 + (z % 2), 48, z + 1, z % 2 ? c : darken(c, .75));
-    for (let y = 6; y < 34; y += 5) v.box(-22, y, z0 + 36, -21, y + 1, z0 + 40, M.lat);
+// ---------- mobília (peças do world-creator; o que é só do trem fica em voxels de 5 cm) ----------
+const PI = Math.PI, M = { mad: '6B4024', madC: '8A5630', madE: '432817', lat: 'D9A441', pano: 'F0E2C2' }, PAREDE = 2.1, NOGUEIRA = () => nobre('7A4528'), OURO = 'D9A441';
+/** Encosta uma peça na parede do lado s (frente para o corredor). fundo = profundidade dela em z. */
+const naParede = (o, id, par, s, z, fundo, op = {}) => o.asset(id, par, { x: s * (PAREDE - fundo / 2), z, y: 0, rot: -s * PI / 2, col: false, ...op });
+const quadro = (o, s, z, scene, { w = .5, h = .5, y = 1.45 } = {}) => naParede(o, 'painting', { width: w, height: h, scene, frame: metal(OURO) }, s, z, .1, { y });
+const mesa = (o, x, z, pano) => o.vox('mesa' + pano, (v) => { v.box(-10, 14, -9, 10, 15, 9, pano); for (const s of [-10, 9]) v.box(s, 8, -9, s + 1, 14, 9, (a, y) => (y === 8 ? M.lat : darken(pano, .86))); for (const s of [-9, 8]) v.box(-10, 8, s, 10, 14, s + 1, (a, y) => (y === 8 ? M.lat : darken(pano, .82))); v.box(-2, 1, -2, 2, 14, 2, M.madE); v.box(-5, 0, -5, 5, 1, 5, M.madE); }, { x, z, tam: .05, origem: 'none' });
+const abajur = (o, x, y, z, cor = 'FFC873') => o.vox('abajur' + cor, (v) => { v.box(-2, 0, -2, 2, 1, 2, M.lat); v.box(-1, 1, -1, 1, 5, 1, M.lat); v.cylinder(0, 0, 5, 10, (k) => 4.5 - (k - 5) * .5, cor, true); v.cylinder(0, 0, 4, 5, 4.6, 'B5382A'); }, { x, y, z, tam: .05, origem: 'none' });
+const lustre = (o, z) => o.asset('chandelier', { style: 'crystal', radius: .4, chain: 0 }, { y: 2.48, z, col: false, esc: [.95, .95, .95] });
+const passadeira = (o, cor, borda) => { for (const z of [3.3, 9.7]) o.asset('rug', { width: 1.2, depth: 6.2, style: 'medallion', color: veludo(cor), border: veludo(borda) }, { z, y: 0, col: false, esc: [1, .3, 1] }); };
+function mobiliaA(o) {
+  for (const [z, c, fio] of [[1.5, '7A2F3A', 'D9A441'], [4.1, '2F5B57', 'E8D9B8']]) o.asset('bed', { style: 'canopy', width: 1, length: 2, wood: NOGUEIRA(), quilt: seda(c, fio) }, { x: -1.6, z, y: 0, col: false });   // leitos com dossel
+  naParede(o, 'dresser', { width: .4, height: .6, wood: NOGUEIRA() }, -1, 2.8, .5); abajur(o, -1.85, .6, 2.8);
+  naParede(o, 'sofa', { width: 2.2, cloth: seda('8E2F36'), pillow: veludo('E0B25A'), wood: NOGUEIRA() }, 1, 2.6, .9);
+  naParede(o, 'sofa', { width: 3, cloth: seda('2F5F5B', 'C9B277'), pillow: veludo('D9A441'), wood: NOGUEIRA() }, 1, 9.1, .9, { esc: [1.1, 1, 1] });
+  for (const [z, c] of [[7.84, '6B4A86'], [9.24, '6B4A86']]) naParede(o, 'armchair', { cloth: seda(c, 'E0B25A'), wood: NOGUEIRA() }, -1, z, .9, { esc: [.95, 1, 1] });
+  o.asset('table', { shape: 'round', width: .6, depth: .6, height: .6, style: 'noble', wood: NOGUEIRA() }, { x: -1.72, z: 8.54, y: 0, col: false }); o.asset('table-setting', { width: .35, depth: .35, style: 'tea' }, { x: -1.72, z: 8.54, y: .6, col: false });
+  naParede(o, 'dresser', { width: 1.6, height: .8, wood: NOGUEIRA() }, 1, 5.4, .5); abajur(o, 1.82, .8, 4.85); o.asset('book-stack', { height: .3 }, { x: 1.82, z: 5.4, y: .8, col: false }); o.asset('plant-pot', { plant: 'flowers', height: .4, pot: marmore('E8E0EC') }, { x: 1.82, z: 5.9, y: .8, col: false });
+  naParede(o, 'bookshelf', { width: 1.7, height: 1.5, wood: NOGUEIRA() }, -1, 11.15, .4, { esc: [1, 1, 1.2], x: -1.86 }); o.asset('globe', { radius: .2, wood: NOGUEIRA() }, { x: -1.84, z: 11.4, y: 1.5, esc: .55, col: false }); abajur(o, -1.86, 1.5, 10.65);
+  naParede(o, 'clock', { wood: NOGUEIRA() }, -1, 7.1, .4); o.asset('plant-pot', { plant: 'palm', height: 1.5, pot: marmore('E8E0EC') }, { x: 1.75, z: 12.3, y: 0, col: false });
+  naParede(o, 'mirror', { style: 'wall', frame: metal(OURO) }, 1, 4.6, .1, { y: 1.4 }); quadro(o, 1, 7.1, 'sea'); quadro(o, -1, 9.6, 'landscape'); quadro(o, 1, 12.1, 'castle');
+  for (const z of [3.35, 5.85, 8.35, 10.85]) cortina(o, PAREDE, z, -PI / 2, '7A2F3A'); for (const z of [5.85, 8.35, 10.85]) cortina(o, -PAREDE, z, PI / 2, '7A2F3A', z > 10 ? { y0: 1.55 } : {});
+  passadeira(o, '8E2F2A', 'D9A441'); for (const z of [3.3, 8.3]) lustre(o, z);
+}
+function mobiliaB(o) {
+  for (const s of [-1, 1]) for (const z of [1.8, 4.6, 7.4]) {
+    if (s > 0 && z === 7.4) continue; mesa(o, s * 1.55, z, M.pano); abajur(o, s * 1.9, .75, z);
+    o.asset('table-setting', { width: .7, depth: .75, style: z === 4.6 ? 'tea' : 'feast', seed: s > 0 ? 1 : 2 }, { x: s * 1.42, z, y: .75, col: false });
+    for (const k of [-1, 1]) o.asset('chair', { style: 'noble', wood: NOGUEIRA(), cloth: seda('8E2F2A') }, { x: s * 1.55, z: z + k * .82, y: 0, rot: k > 0 ? PI : 0, col: false, esc: 1.05 });
   }
-  sofa(v, 1, 30, 74, '9A3B36'); sofa(v, 1, 150, 216, '3E6C68'); sofa(v, -1, 140, 190, '6B4A86');
-  v.box(30, 0, 92, 42, 16, 124, (x, y, z) => (z % 16 === 0 ? M.madE : y === 15 ? M.madC : M.mad)); abajur(v, 36, 16, 98); v.box(33, 16, 108, 39, 20, 114, 'E9E0CC'); v.box(34, 16, 117, 38, 23, 120, '3E8E7A');
-  v.box(-42, 0, 206, -28, 30, 240, (x, y, z) => (y % 8 === 0 || z === 206 || z === 239 ? M.madE : hash(z, y >> 3, 1) > .25 ? ['B5382A', 'D9A441', '3E6C68', '6B4A86', 'E8D9B8'][Math.floor(hash(z >> 1, y >> 3, 3) * 5)] : '1A1218')); abajur(v, -35, 30, 223);
-  const m = mesh(v, { size: .05, origin: 'none' }); return m;
+  // cozinha do Bento
+  o.asset('counter', { style: 'noble', width: 1.2, goods: 'kitchen', wood: NOGUEIRA() }, { x: 1.5, z: 9.2, y: 0, rot: PI, col: false, esc: [1, 1, .86] }); o.vox('lateral', (v) => v.box(18, 0, 190, 22, 20, 214, (x, y) => (y >= 18 ? '9A6238' : y === 4 || y === 16 ? M.lat : M.mad)), { tam: .05, origem: 'none' });
+  naParede(o, 'stove', { style: 'iron', height: 2.75 }, 1, 11.35, .75); naParede(o, 'pantry-shelf', { width: .8, wood: NOGUEIRA() }, 1, 12.4, .5); naParede(o, 'wall-shelf', { width: .8, content: 'pottery', wood: NOGUEIRA() }, 1, 9.6, .3, { y: 1.5 });
+  // canto do piano
+  naParede(o, 'piano', { wood: nobre('5A2C22') }, -1, 10.6, .7); o.asset('stool', { height: .45, cushion: true, cloth: veludo('2F5B57'), wood: NOGUEIRA() }, { x: -1.18, z: 10.6, y: 0, col: false });
+  naParede(o, 'clock', { wood: NOGUEIRA() }, -1, 12.1, .4); o.asset('plant-pot', { plant: 'palm', height: 1.4, pot: marmore('E8E0EC') }, { x: -1.8, z: 9.5, y: 0, col: false });
+  for (const [s, z, c] of [[-1, 2.1, 'still-life'], [-1, 4.6, 'landscape'], [-1, 7.1, 'castle'], [1, 2.1, 'sea'], [1, 4.6, 'portrait'], [1, 7.1, 'landscape'], [-1, 9.6, 'portrait']]) quadro(o, s, z, c, { y: 1.5 });
+  for (const s of [-1, 1]) for (const z of [3.35, 5.85, 8.35, 10.85]) if (!(s > 0 && z > 10)) cortina(o, s * PAREDE, z, -s * PI / 2, '2F5B57', z > 10 ? { y0: 1.6 } : {});
+  passadeira(o, '2F5B57', 'E0B25A'); for (const z of [3.3, 8.3]) lustre(o, z);
 }
-function mobiliaB() {
-  const v = new Voxels(), prato = (x, z) => { v.box(x - 2, 15, z - 2, x + 3, 16, z + 3, 'FFFFFF'); v.box(x - 1, 16, z - 1, x + 2, 17, z + 2, ['C9702E', '6A8C3C', 'B5382A'][(x + z + 99) % 3]); };
-  for (const s of [-1, 1]) for (const z of [36, 92, 148]) { if (s > 0 && z === 148) continue; mesa(v, s * 31, z, M.pano); cadeira(v, s * 31, z - 17, 1, '8E2F2A'); cadeira(v, s * 31, z + 17, -1, '8E2F2A'); prato(s * 28, z - 5); prato(s * 33, z + 4); abajur(v, s * 38, 15, z); }
-  // balcão da cozinha
-  v.box(18, 0, 178, 42, 20, 190, (x, y, z) => (y >= 18 ? 'E8D9B8' : y % 6 === 0 ? M.lat : x % 5 === 0 ? M.madE : M.mad)); v.box(18, 0, 190, 22, 20, 214, (x, y) => (y >= 18 ? 'E8D9B8' : M.mad));
-  v.box(38, 22, 196, 43, 44, 240, (x, y, z) => (y % 7 === 1 ? M.madE : hash(z >> 1, y >> 2, 5) > .5 ? ['7FB7A8', 'D9A441', 'B5382A'][(z >> 1) % 3] : '2A161A'));
-  for (let i = 0; i < 4; i++) v.cylinder(24 + i * 5, 184, 20, 24 + i % 2, 2, i % 2 ? '8A8F9C' : 'C9702E');
-  v.box(-42, 0, 188, -28, 34, 240, (x, y, z) => (y % 11 === 0 || z % 26 === 6 ? M.madE : 'A8B7BE')); abajur(v, -35, 34, 200);
-  return mesh(v, { size: .05, origin: 'none' });
-}
-function mobiliaC() {
-  const v = new Voxels(), est = (s, z0, z1) => v.box(s < 0 ? -42 : 30, 0, z0, s < 0 ? -30 : 42, 52, z1, (x, y, z) => { const face = x === (s < 0 ? -31 : 30); if (!face) return M.madE; if (y % 10 === 0 || (z - z0) % 20 === 0) return M.mad; const r = hash(z >> 1, Math.floor(y / 10), s + 7); return y % 10 > 8 ? '14100F' : ['C9A15A', '7A3A32', '4E6E72', 'E2CB9D', '5A4070'][Math.floor(r * 5)]; });
-  est(-1, 4, 40); est(1, 4, 40); est(-1, 62, 96); est(1, 104, 140); est(-1, 206, 254); est(1, 216, 254);
-  mesa(v, 31, 74); v.box(24, 15, 68, 30, 16, 76, 'E2CB9D'); v.box(33, 15, 70, 38, 18, 80, '7A3A32'); abajur(v, 38, 15, 72); cadeira(v, 31, 57, 1, '4E6E72');
+function mobiliaC(o) {
+  for (const [s, a, b] of [[-1, .2, 2], [1, .2, 2], [-1, 3.1, 4.8], [1, 5.2, 7], [-1, 10.3, 12.7], [1, 10.8, 12.7]]) naParede(o, 'bookshelf', { width: Math.round((b - a) * 10) / 10, height: 2.6, wood: nobre('6A3E28'), seed: 1 + Math.round(a) % 3 }, s, (a + b) / 2, .6, { esc: [1, 1, 1.5] });
+  o.asset('desk', { width: 1.1, wood: NOGUEIRA() }, { x: 1.5, z: 3.85, y: 0, rot: PI, col: false }); abajur(o, 1.9, .75, 3.98); o.asset('chair', { style: 'noble', cloth: seda('4E6E72', 'C9A15A'), wood: NOGUEIRA() }, { x: 1.5, z: 3.0, y: 0, col: false, esc: 1.05 });
+  naParede(o, 'armchair', { cloth: seda('6B4A7A', 'C9A15A'), wood: NOGUEIRA() }, -1, 2.55, .9); o.asset('globe', { radius: .3, wood: NOGUEIRA() }, { x: -1.7, z: 5.35, y: 0, col: false }); o.asset('book-stack', { height: .5 }, { x: 1.85, z: 10.4, y: 0, col: false });
   // projetor
-  v.box(27, 0, 160, 39, 16, 172, M.mad); v.box(26, 16, 158, 40, 28, 174, '3A3F50'); v.box(28, 28, 160, 32, 38, 172, 'C9A15A'); v.box(34, 28, 160, 38, 38, 172, 'C9A15A'); v.cylinder(0, 0, 0, 0, 0, M.mad); v.box(20, 20, 163, 26, 25, 169, 'D9A441'); v.box(19, 21, 164, 20, 24, 168, 'BFF3FF', true);
+  o.vox('projetor', (v) => { v.box(27, 0, 160, 39, 16, 172, (x, y) => (y === 0 || y === 15 ? M.lat : M.mad)); v.box(26, 16, 158, 40, 28, 174, (x, y, z) => (y === 16 || y === 27 || z === 158 || z === 173 ? 'C9A15A' : '3A3F50')); for (const x of [28, 34]) v.box(x, 28, 160, x + 4, 38, 172, (a, y, z) => ((y + z) % 4 === 0 ? 'A87F3E' : 'C9A15A')); v.box(20, 20, 163, 26, 25, 169, 'D9A441'); v.box(19, 21, 164, 20, 24, 168, 'BFF3FF', true); for (const z of [161, 165, 169]) v.box(25, 18, z, 26, 19, z + 2, ['E9517A', '7FE8FF', 'FFE08A'][(z - 161) / 4], true); }, { tam: .05, origem: 'none' });
   // tablado da gravação
-  v.cylinder(-22, 166, 0, 3, 18, (x, y, z) => { const d = Math.hypot(x + 22, z - 166); return y === 2 ? (d > 16 ? M.lat : (Math.floor(d) % 5 === 0 ? '37546A' : '1E3140')) : M.madE; });
-  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; v.set(Math.round(-22 + Math.cos(a) * 17), 3, Math.round(166 + Math.sin(a) * 17), '7FE8FF', true); }
-  return mesh(v, { size: .05, origin: 'none' });
+  o.vox('tablado', (v) => { v.cylinder(-22, 166, 0, 3, 18, (x, y, z) => { const d = Math.hypot(x + 22, z - 166); return y === 2 ? (d > 16 ? M.lat : (Math.floor(d) % 5 === 0 ? '37546A' : '1E3140')) : M.madE; }); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; v.set(Math.round(-22 + Math.cos(a) * 17), 3, Math.round(166 + Math.sin(a) * 17), '7FE8FF', true); } }, { tam: .05, origem: 'none' });
+  quadro(o, -1, 7.1, 'portrait'); quadro(o, -1, 9.6, 'portrait'); quadro(o, 1, 9.6, 'castle'); quadro(o, 1, 7.4, 'sea', { w: .4 });
+  for (const [s, z] of [[-1, 5.85], [-1, 8.35], [1, 3.35], [1, 8.35]]) cortina(o, s * PAREDE, z, -s * PI / 2, '4A3568', { fio: 'C9A15A' });
+  passadeira(o, '5A3E68', 'C9A15A'); for (const z of [3.3, 10.8]) lustre(o, z);
 }
 function locomotiva() {
   const v = new Voxels(); v.box(-10, 0, 0, 10, 13, 34, (x, y, z) => (y === 11 ? 'B5382A' : y === 3 ? 'E0A640' : '1C2444'));
@@ -76,14 +88,14 @@ function locomotiva() {
 }
 /** Monta o trem na cena e cadastra as colisões. */
 export function montarTrem(cena, mundo) {
-  const malhas = [0, 1, 2].map(casco); malhas.push(mobiliaA(), mobiliaB(), mobiliaC(), locomotiva()); malhas[4].position.z = PASSO; malhas[5].position.z = PASSO * 2; cena.add(...malhas);
-  const cx = (x0, z0, x1, z1, i, topo = 900) => mundo.caixa((x0 + x1) / 40, (z0 + z1) / 40 + i * PASSO, (x1 - x0) / 20, (z1 - z0) / 20, { base: 0, topo });
+  cena.add(...[0, 1, 2].map(casco), locomotiva()); [mobiliaA, mobiliaB, mobiliaC].forEach((f, i) => { const o = new Obra(cena, null, { bloco: 0, tam: .05 }); f(o); o.finalizar(); for (const m of o.malhas) m.position.z = i * PASSO; });
+  const cx = (x0, z0, x1, z1, i, topo = 900) => { if (x0 <= -42) x0 = -80; if (x1 >= 42) x1 = 80; return mundo.caixa((x0 + x1) / 40, (z0 + z1) / 40 + i * PASSO, (x1 - x0) / 20, (z1 - z0) / 20, { base: 0, topo }); };   // o que encosta na parede segue para fora: ninguém entra por trás
   for (let i = 0; i < 3; i++) for (const z of [0, COMP]) for (const s of [-1, 1]) if (!(i === 0 && z === 0)) mundo.caixa(s * 1.5, i * PASSO + z, 1.6, .12);
   for (const z of [COMP + .5, PASSO + COMP + .5]) for (const s of [-1, 1]) mundo.caixa(s * 1.5, z, 1.7, 1);
-  cx(-42, 9, -21, 51, 0); cx(-42, 61, -21, 103, 0); cx(26, 30, 42, 74, 0, .45); cx(26, 150, 42, 216, 0, .45); cx(-42, 140, -26, 190, 0, .45); cx(30, 92, 42, 124, 0, .8); cx(-42, 206, -28, 240, 0, 1.5);
-  for (const s of [-1, 1]) for (const z of [36, 92, 148]) if (!(s > 0 && z === 148)) cx(s * 31 - 11, z - 22, s * 31 + 11, z + 22, 1, .75); cx(18, 178, 42, 256, 1, 1); cx(-42, 188, -28, 240, 1, 1.7);
+  cx(-42, 2, -21, 103, 0); cx(26, 30, 42, 74, 0, .45); cx(26, 150, 42, 216, 0, .45); cx(-42, 148, -24, 194, 0, .45); cx(-42, 137, -33, 147, 0); mundo.circulo(1.75, 12.3, .24, { base: 0, topo: 1.4 }); cx(30, 92, 42, 124, 0, .8); cx(-42, 206, -28, 240, 0, 1.5);
+  for (const s of [-1, 1]) for (const z of [36, 92, 148]) if (!(s > 0 && z === 148)) cx(s * 31 - 11, z - 22, s * 31 + 11, z + 22, 1, .75); cx(18, 178, 42, 260, 1, 1); cx(-42, 184, -28, 250, 1, 1.7); mundo.circulo(-1.18, PASSO + 10.6, .22, { base: 0, topo: .45 });
   for (const [s, a, b] of [[-1, 4, 40], [1, 4, 40], [-1, 62, 96], [1, 104, 140], [-1, 206, 254], [1, 216, 254]]) cx(s < 0 ? -42 : 30, a, s < 0 ? -30 : 42, b, 2);
-  cx(20, 52, 42, 84, 2, .75); cx(19, 158, 40, 174, 2, 1.4); mundo.circulo(-1.1, PASSO * 2 + 8.3, .92, { base: 0, topo: .15 });
+  cx(20, 53, 42, 86, 2, .75); cx(-42, 42, -24, 60, 2, .45); mundo.circulo(-1.7, PASSO * 2 + 5.35, .34, { base: 0, topo: 1.1 }); mundo.circulo(1.85, PASSO * 2 + 10.4, .2, { base: 0, topo: .5 }); cx(19, 158, 42, 174, 2, 1.4); mundo.circulo(-1.1, PASSO * 2 + 8.3, .92, { base: 0, topo: .15 });
   // vidros, porta e pingentes que balançam
   const vidro = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false }), gv = new THREE.PlaneGeometry(FIM, 1.4).rotateY(Math.PI / 2);
   for (const x of [-2.24, 2.24]) { const m = new THREE.Mesh(gv, vidro); m.position.set(x, 1.65, FIM / 2); cena.add(m); }

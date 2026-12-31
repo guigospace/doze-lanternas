@@ -11,9 +11,8 @@ import { criarTeatro, LUGAR, ALTURA_PALCO } from './teatro.js';
 import { BENVINDA, enfeitarBenvinda, configDoPalco, registrarClipes } from './figuras.js';
 import { criarPerformance } from './performances.js';
 import { criarEncarada } from './encarada.js';
-import { criarElevador } from './elevador.js';
 import { variar } from '../../dados/falas.js';
-import { FALAS_BENVINDA, DESCIDA } from './apresentadora.js';
+import { FALAS_BENVINDA, BILHETES } from './apresentadora.js';
 
 const SAIU = Symbol('saiu'), B = 'Benvinda Arremate', TEMPO = [18, 16, 14];
 const COR_TOM = { calor: 0xffc060, firmeza: 0xff6a4a, leitura: 0x7fe0c4, ousadia: 0xd08aff }, POSE = { calor: 'EntAceno', firmeza: 'EntFirme', leitura: 'EntPensa', ousadia: 'EntOusa' };
@@ -31,7 +30,7 @@ export default async function (jogo, par = {}) {
   const eu = new Ator(traje, { mundo, cena, ...LUGAR.coxia, rot: -2 }), ben = new Ator(BENVINDA, { mundo, cena, ...H, rot: .5 }), enf = enfeitarBenvinda(ben), vida = ben.p.createFaceLife({ seed: 41 }), minha = eu.p.createFaceLife({ seed: 12 });
   const previa = est.entrevista || {}, v = Object.fromEntries(IDS_ASPECTOS.map((k) => [k, limitar(previa[k] || 0, 0, 1)])), registro = [...(previa.respostas || [])];
   const uma = (k, l = FALAS_BENVINDA[k]) => variar(jogo, `ent-${k}`, l);
-  let vivo = true, perf = null, elev = null, quadro = null, decisao = null, medidores = null, silencios = 0, trem = 0;
+  let vivo = true, perf = null, quadro = null, decisao = null, medidores = null, silencios = 0, trem = 0;
   Object.assign(teatro.nivel, v);
 
   // ---- som da sala ----
@@ -105,15 +104,11 @@ export default async function (jogo, par = {}) {
     const dom = IDS_ASPECTOS.reduce((a, b) => (v[b] > v[a] ? b : a)), A = ASPECTOS[dom]; est.entrevista = { ...previa, ...Object.fromEntries(IDS_ASPECTOS.map((k) => [k, Math.round(v[k] * 1000) / 1000])), respostas: registro, dominante: dom }; medidores?.remove(); plano('geral');
     const pct = (x) => Math.round(x * 100), p = ui.painel(`<h3>Como Meridara vê você</h3><h1 style="color:${dom === 'carisma' ? '#a8650f' : A.cor}">${A.titulo}</h1><div style="margin-top:14px">${IDS_ASPECTOS.map((k) => `<div class="linha">${ASPECTOS[k].nome}<div class="barra"><i style="width:${pct(v[k])}%;background:${ASPECTOS[k].cor}"></i></div>${pct(v[k])}</div>`).join('')}</div>
       <div class="efeito" style="border-color:${A.cor}"><b>Na arena:</b> ${A.efeito}</div><p style="margin:0 0 10px">${IDS_ASPECTOS.filter((k) => k !== dom).map((k) => `<b>${ASPECTOS[k].nome}:</b> ${ASPECTOS[k].efeito}`).join('<br>')}</p>
-      <ol>${registro.slice(-3).map((x) => `<li>${ui.escapar(x.resposta)}${x.tom === 'silencio' ? ' <small>silêncio</small>' : ''}</li>`).join('')}</ol><p style="margin:0 0 10px">👁️ ${quantosEstudam(v.carisma)} tributos vão estudar você. Quanto mais carisma, mais gente presta atenção.</p><button class="botao brasa">Descer para o alojamento</button>`);
+      <ol>${registro.slice(-3).map((x) => `<li>${ui.escapar(x.resposta)}${x.tom === 'silencio' ? ' <small>silêncio</small>' : ''}</li>`).join('')}</ol><p style="margin:0 0 10px">👁 ${quantosEstudam(v.carisma)} tributos vão estudar você. Quanto mais carisma, mais gente presta atenção.</p><button class="botao brasa">Ir para o alojamento</button>`);
     p.el.id = 'ent-resumo'; const bt = p.el.querySelector('button'); bt.focus(); await seguir(new Promise((ok) => { bt.onclick = ok; })); p.fechar(); return dom;
   }
-  async function descida(dom) {
-    await seguir(ui.cortina(true)); const par = est.elenco.find((x) => x.distrito === t.distrito && !x.ehJogador), laco = est.lacos?.parceiro ?? 0; elev = criarElevador(jogo, traje, par); quadro = null; au.musica('noite'); await seguir(ui.cortina(false));
-    ui.legenda('Mais tarde, na mesma noite, o elevador leva você para baixo, onde ficam os quartos e a Sala de Exibição.'); await seguir(ui.esperarToque(3.6)); ui.legenda(null); if (elev.ele) elev.ele.olharPara(elev.eu.pos);
-    const linha = uma(`par-${dom}`, DESCIDA.parceiro[dom]);
-    if (par) await seguir(ui.dialogo(par.nome, [linha, laco > .45 ? uma('perto', DESCIDA.perto) : uma('longe', DESCIDA.longe)])); else await seguir(jogo.esperar(1));
-    ui.legenda(`Bilhete de ${d.mentor.nome}, deixado no seu bolso: "${uma('bilhete', DESCIDA.bilhete)}"`); await seguir(ui.esperarToque(4.5)); ui.legenda(null); jogo.irPara('exibicao');
+  async function descanso() {
+    ui.legenda(`Bilhete de ${d.mentor.nome}, deixado no seu bolso: "${uma('bilhete', BILHETES)}"`); await seguir(ui.esperarToque(4.5)); ui.legenda(null); jogo.irPara('exibicao');
   }
   async function roteiro() {
     au.musica('capital'); ui.faixas(true); plano('geral'); await seguir(ui.capitulo('Capítulo 03', 'A Casa dos Lances', 'Três perguntas ao vivo na TV. Suas respostas decidem o que o público vai achar de você.')); palmas(.6); await seguir(jogo.esperar(.9));
@@ -126,12 +121,12 @@ export default async function (jogo, par = {}) {
     const qs = sortearPerguntas(est.semente, est, 3), PONTES = FALAS_BENVINDA.pontes.map((l, i) => uma(`ponte${i}`, l));
     for (let i = 0; i < qs.length; i++) { await fala(PONTES[i]); window.__ent.pergunta = qs[i]; const x = await seguir(decidir(qs[i], TEMPO[i])); if (x) await entregar(qs[i], x, i === qs.length - 1); else await silencio(qs[i]); }
     plano('duplo'); teatro.bater(); ben.tocar('EntMartelo', { impacto: () => { martelada(1); palmas(1); } }); await fala(uma('fim'), { pl: 'duplo', cara: 'happy' });
-    await descida(await resumo());
+    await resumo(); await descanso();
   }
   window.__ent = { v, teatro, ben, eu, plano, get perf() { return perf; }, dica: () => perf?.gabarito(), pergunta: null, registro };
   plano('geral'); const alvo = new THREE.Vector3();
   return {
-    get cena() { return elev ? elev.cena : cena; },
+    cena,
     iniciar() {
       if (par.so) {   // página de minigames: só a prova de entrega
         eu.pos.x = J.x; eu.pos.z = J.z; eu.olharPara({ x: .6, z: 5 }); mostrarMedidores();
@@ -139,10 +134,9 @@ export default async function (jogo, par = {}) {
       }
       roteiro().catch((e) => { if (e !== SAIU) console.error(e); }); },
     atualizar(dt) {
-      if (elev) { elev.atualizar(dt); return; }
       teatro.atualizar(dt); eu.atualizar(dt); ben.atualizar(dt); vida.update(dt); minha.update(dt); decisao?.atualizar(dt); perf?.atualizar(dt);
       if (quadro) { quadro.t += dt; const c = jogo.camera, k = 6 * (1 - Math.exp(-quadro.t / 6)); trem *= Math.exp(-5 * dt); c.position.copy(quadro.p).addScaledVector(quadro.d, k); c.position.y += Math.sin(jogo.tempo * .9) * .012 + (r() - .5) * trem; c.position.x += (r() - .5) * trem; c.lookAt(alvo.copy(quadro.a)); }
     },
-    sair() { vivo = false; soltarClipes(); vida.dispose(); minha.dispose(); enf.sair(); eu.dispose(); ben.dispose(); teatro.sair(); elev?.sair(); },
+    sair() { vivo = false; soltarClipes(); vida.dispose(); minha.dispose(); enf.sair(); eu.dispose(); ben.dispose(); teatro.sair(); },
   };
 }

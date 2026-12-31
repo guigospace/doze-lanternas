@@ -1,13 +1,13 @@
 // As 12 habilidades. Nível 1 a 10. `efeito` descreve o que ela muda na arena; use nivel01(hab, id) nos cálculos.
 export const HABILIDADES = {
-  laminas:      { nome: 'Lâminas', icone: '🗡️', efeito: 'Mais dano e golpes mais rápidos com adagas e espadas.' },
+  laminas:      { nome: 'Lâminas', icone: '🗡', efeito: 'Mais dano e golpes mais rápidos com adagas e espadas.' },
   hastes:       { nome: 'Hastes', icone: '🔱', efeito: 'Mais dano e alcance com lanças e bastões; bloqueio melhor.' },
   pontaria:     { nome: 'Pontaria', icone: '🏹', efeito: 'Mira firme e mais dano com arco e besta.' },
   forca:        { nome: 'Força', icone: '💪', efeito: 'Mais dano e golpes mais rápidos com machados, espadões e punhos; empurra mais.' },
   agilidade:    { nome: 'Agilidade', icone: '🤸', efeito: 'Esquiva mais longa e barata; corre e escala melhor.' },
   furtividade:  { nome: 'Furtividade', icone: '🌑', efeito: 'Visto e ouvido de mais perto; golpe surpresa mais forte.' },
   folego:       { nome: 'Fôlego', icone: '🫁', efeito: 'Mais fôlego; nada melhor; a sede avança devagar.' },
-  tempera:      { nome: 'Têmpera', icone: '❄️', efeito: 'Aguenta frio, calor e veneno; mais vida.' },
+  tempera:      { nome: 'Têmpera', icone: '❄', efeito: 'Aguenta frio, calor e veneno; mais vida.' },
   forrageio:    { nome: 'Forrageio', icone: '🍄', efeito: 'Colhe mais, reconhece o que é venenoso; a fome avança devagar.' },
   medicina:     { nome: 'Medicina', icone: '🌿', efeito: 'Curas mais fortes e rápidas; estanca sangramentos.' },
   armadilhas:   { nome: 'Armadilhas', icone: '🪤', efeito: 'Arma laços melhores e percebe armadilhas a tempo.' },

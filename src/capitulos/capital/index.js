@@ -8,9 +8,9 @@ import { distrito } from '../../dados/distritos.js';
 import { sorteador, dist2D } from '../../core/util.js';
 import { falar, variar } from '../../dados/falas.js';
 import { ATELIE } from './textos.js';
-import { Voxels, mesh } from 'guigo-voxel-engine';
 import { Cena, Plateia, Baloes, cidadao, darPoses, detalhe, semSombra, estrelas, empurrar, limparCena } from './comum.js';
 import { montarCidade, LUGAR } from './cidade.js';
+import { montarAtelie } from './praca.js';
 import { PECAS, VERBA, TRAJE_PADRAO, motivoDe, roupaDeGala, configDeGala } from './trajes.js';
 import { desfilar } from './desfile.js';
 import * as gente from './encontros.js';
@@ -22,8 +22,7 @@ export default async function (jogo, params = {}) {
   const cid = montarCidade(cena), { mundo } = cid; estrelas(cena, 380, 320); const baloes = new Baloes(cena, 46, { raio: 60, y0: 9, y1: 44, vel: .35, escala: 1.6 });
   const plateia = new Plateia(cena, cid.arq, 'arq'), luzFlash = new THREE.PointLight(0xffffff, 0, 14, 1.4); cena.add(luzFlash);
   // ateliê: um estúdio fora do mapa
-  const S = new THREE.Vector3(0, -40, -70), av = new Voxels(); av.box(-50, -1, -34, 50, 0, 50, (x, y, z) => ((x >> 3) + (z >> 3)) % 2 ? '7A2F52' : '8A3A5E'); av.box(-50, 0, -36, 50, 56, -34, (x, y) => (x % 10 === 0 ? 'C9A15A' : y % 14 === 13 ? '5E2A4A' : '4A2140')); av.cylinder(0, 0, 0, 3, 13, (x, y, z) => (Math.hypot(x, z) > 11.4 ? 'FFE08A' : 'F4E4C4')); for (const s of [-1, 1]) { av.box(s * 30 - 7, 0, -33, s * 30 + 7, 38, -31, 'C9A15A'); av.box(s * 30 - 6, 1, -31, s * 30 + 6, 37, -30, '9FD0DC'); av.box(s * 44 - 1, 0, -10, s * 44 + 1, 40, -8, '3A3166'); for (let i = 0; i < 5; i++) av.box(s * 44 - 8 + i * 3, 14, -10, s * 44 - 6 + i * 3, 36, -7, ['E9517A', '2FB7A8', 'F0A63A', '9FE8E0', 'D8432B'][i]); av.ellipsoid(s * 18, 50, -20, 4, 4, 4, 'FFF0C8', true); }
-  const atelieM = mesh(av, { size: .05, origin: 'none' }); atelieM.position.copy(S); cena.add(atelieM); const la = new THREE.PointLight(0xffe0c0, 16, 9, 1.4); la.position.set(S.x + 1, S.y + 2.6, S.z + 2.2); cena.add(la);
+  const S = new THREE.Vector3(0, -40, -70); montarAtelie(cena, S); const la = new THREE.PointLight(0xffe0c0, 16, 9, 1.4); la.position.set(S.x + 1, S.y + 2.6, S.z + 2.2); cena.add(la);
 
   const jogador = new Jogador(jogo, { mundo, cena, x: 0, z: -10, rot: 0, config: { ...e.tributo.config, ...roupaDeGala(d, e.traje || TRAJE_PADRAO) }, camera: { distancia: 4.2, maxDist: 6 } }), inter = new Interacoes(jogo), corte = new Cena(jogo, jogador); darPoses(jogador.ator);
   const atores = [], por = (cfg, x, z, rot, perto = 24) => { const a = new Ator({ ...cfg, rightWeapon: null, leftWeapon: null }, { mundo, cena, x, z, rot, lod: true }); a.perto = perto; atores.push(a); return a; };

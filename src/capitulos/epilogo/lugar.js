@@ -4,6 +4,7 @@ import { mix, materials } from 'guigo-voxel-engine';
 import { createCharacter, portrait } from 'guigo-voxel-character-creator';
 import { iluminar } from '../../core/luz.js';
 import { sorteador } from '../../core/util.js';
+import { arredores } from '../distrito/arredores.js';
 import { Obra, MundoDistrito, terreno, aguaVoxel } from '../distrito/obra.js';
 import { palanque, sino, varal, lanternaFixa, MADE } from '../distrito/pecas.js';
 import { farolDoDistrito } from '../distrito/farois.js';
@@ -32,6 +33,7 @@ export async function montar(jogo, d, { aceso = true, tipo = 'festa', linha = ''
   const e = jogo.estado, def = await cenario(d), r = sorteador(e.semente + 'volta' + tipo), noite = tipo === 'velho';
   const cena = new THREE.Scene(), mundo = new MundoDistrito(def.mundo), luz = iluminar(cena, def.ceu), limpar = [];
   terreno(cena, mundo, def.terreno); const agua = def.agua ? aguaVoxel(cena, def.mundo.agua, def.agua.cor, def.agua) : null;
+  const longe = arredores(cena, d, luz, { f: def.mundo.altura, ...def.terreno, agua: def.mundo.agua ?? null });
   const obra = new Obra(cena, mundo), festa = obra.festa = new Obra(cena, null, { bloco: 0 }); def.construir(obra, { cena });
   const pr = { y: mundo.alturaEm(def.praca.x, def.praca.z), ...def.praca }, cs = Math.cos(pr.rot), sn = Math.sin(pr.rot), W = (x, y, z) => [pr.x + x * cs + z * sn, pr.y + y, pr.z - x * sn + z * cs];
   obra.em(pr.x, pr.z, pr.rot, () => palanque(obra, d.cores, { cor: def.palanque }), pr.y); obra.em(def.sino.x, def.sino.z, def.sino.rot, () => sino(obra), pr.y);
@@ -43,8 +45,11 @@ export async function montar(jogo, d, { aceso = true, tipo = 'festa', linha = ''
   const livre = (X, Z, q) => { const y = mundo.chaoEm(X, Z, pr.y + .6); return Math.abs(y - pr.y) < .8 && [...mundo.perto(X, Z, q)].every((c) => !(c.topo > y + .4 && c.base < y + 1.5 && mundo.dentro(c, X, Z, q))); };
   const poeCartaz = (x, z, rot, mat, w = 1) => { const [X, , Z] = W(x, 0, z), y = mundo.chaoEm(X, Z, pr.y + .6), R = pr.rot + rot; obra.em(X, Z, R, () => { obra.cx(0, 0, -.06, .1, 1.9 * w, .1, MADE, { col: true }); obra.cx(0, .55, -.03, 1.06 * w, 1.42 * w, .05, MADE); }, y); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.36 * w), mat); m.position.set(X, y + .55 + .71 * w, Z).addScaledVector(new THREE.Vector3(Math.sin(R), 0, Math.cos(R)), .012); m.rotation.y = R; m.receiveShadow = true; cena.add(m); limpar.push(m.geometry); return new THREE.Vector3(X, y, Z); };
   const t = e.tributo, mat = folha(retrato(t.config, d.cores[0]), t.nome, linha, d.cores[0], tipo); limpar.push(mat, mat.map); let n = 0;
-  for (const [x, z, rot] of [[-4.6, 1.2, .35], [4.4, 1.4, -.35], [-6.6, 4, 1.1], [6.8, 4.6, -1.1], [-6.2, 9, 1.2], [6.2, 9, -1.2], [-3.4, 13, .4], [3.6, 13.4, -.4], [-3, 18, .4], [3, 19, -.4], [-3.4, 24, .4], [3.4, 25, -.4]]) { const [X, , Z] = W(x, 0, z); if (cartazes && n < 9 && livre(X, Z, .8)) { poeCartaz(x, z, rot, mat); n++; } }
-  let luto = null; if (!noite) for (const [x, z, rot] of [[-7.6, 6.6, 1.3], [7.6, 7, -1.3], [-5.4, 10.6, .9], [5.4, 11, -.9], [-4.2, 3.2, 1], [4.2, 3.4, -1], [0, 11, 0]]) { const [X, , Z] = W(x, 0, z), p = e.elenco.find((q) => q.distrito === t.distrito && !q.ehJogador); if (!livre(X, Z, .7) && x) continue; const m = folha(retrato(p.config, '55505C'), p.nome, 'Vigília 41', '55505C', 'luto'); limpar.push(m, m.map); luto = poeCartaz(x, z, rot, m, .7); luto.rot = pr.rot + rot; break; }
+  /** Flores e velas que a vila deixou ao pé do retrato de quem não voltou; o meio fica livre para a lanterna. */
+  const memorial = (l) => obra.em(l.x, l.z, l.rot, () => { for (const [k, x, z, n] of [['daisy', -.62, .28, 9], ['poppy', .6, .24, 7], ['bluebell', -.42, -.3, 6], ['daisy', .46, -.3, 6]]) obra.asset('flowers', { kind: k, count: n, size: .5, seed: 1 + n % 3 }, { x, y: 0, z, col: false }); for (const [x, z, e] of [[-.34, .5, .9], [.33, .56, .75], [-.86, .52, .7], [.86, .44, .85]]) { obra.cx(x, 0, z, .1, .14 * e, .1, 'EADFC4'); obra.cx(x, .14 * e, z, .04, .06, .04, 'FFC860', { brilho: true }); } obra.cx(0, 0, .1, .7, .035, .3, 'B84A52'); }, l.y);
+  let luto = null; if (!noite) for (const [x, z, rot] of [[-7.6, 6.6, 1.3], [7.6, 7, -1.3], [-5.4, 10.6, .9], [5.4, 11, -.9], [-4.2, 3.2, 1], [4.2, 3.4, -1], [0, 11, 0]]) { const [X, , Z] = W(x, 0, z), p = e.elenco.find((q) => q.distrito === t.distrito && !q.ehJogador); if (!livre(X, Z, .7) && x) continue; const m = folha(retrato(p.config, '55505C'), p.nome, 'Vigília 41', '55505C', 'luto'); limpar.push(m, m.map); luto = poeCartaz(x, z, rot, m, .7); luto.rot = pr.rot + rot; memorial(luto); break; }
+  // nenhum cartaz de festa na frente do retrato de quem não voltou: ali acontece a conversa com o avô
+  for (const [x, z, rot] of [[-4.6, 1.2, .35], [4.4, 1.4, -.35], [-6.6, 4, 1.1], [6.8, 4.6, -1.1], [-6.2, 9, 1.2], [6.2, 9, -1.2], [-3.4, 13, .4], [3.6, 13.4, -.4], [-3, 18, .4], [3, 19, -.4], [-3.4, 24, .4], [3.4, 25, -.4]]) { const [X, , Z] = W(x, 0, z); const dx = luto ? X - luto.x : 9, dz = luto ? Z - luto.z : 9, tapa = Math.hypot(dx, dz) < 4 && dx * Math.sin(luto.rot) + dz * Math.cos(luto.rot) > 0; if (cartazes && n < 9 && !tapa && livre(X, Z, .8)) { poeCartaz(x, z, rot, mat); n++; } }
   obra.finalizar(); festa.finalizar(); if (noite) for (const m of festa.malhas) m.visible = false;
   const lampadas = Array.from({ length: 3 }, (_, i) => { const l = new THREE.PointLight(0xffb060, noite ? 18 : 0, 13, 1.5); l.position.set(...W([0, -4, 4][i], 3.2, [3, 6, 6][i])); cena.add(l); return l; });
   // facho do farol: dois cones de luz girando
@@ -63,5 +68,5 @@ export async function montar(jogo, d, { aceso = true, tipo = 'festa', linha = ''
   const ar = def.ar?.(cena) ?? [];
   return { def, cena, mundo, luz, pr, W, chao, livre, obra, luto, topo, gente, multidao, r, lampadas,
     atualizar(dt, foco) { if (agua) agua.userData.t.value += dt; obra.atualizar(dt); for (const a of ar) a.atualizar(dt); if (gente.animo > .02) mexer(dt); if (facho) facho.rotation.y += dt * .5; if (foco) luz.seguir(foco); },
-    sair() { obra.dispose(); festa.dispose(); for (const x of limpar) x.dispose?.(); } };
+    sair() { obra.dispose(); festa.dispose(); longe?.dispose(); for (const x of limpar) x.dispose?.(); } };
 }

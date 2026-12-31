@@ -12,12 +12,13 @@ import { montar, cenario } from './lugar.js';
 import { lanternasNoCeu } from './depois.js';
 import { lanternaDeMao, segurarE } from './gente.js';
 import { parentes, lar, MESA, BANCADA, TOCAS, LUGARES } from './lar.js';
+import { horizonte } from './moradia.js';
 import { CADEIRA } from '../distrito/pecas.js';
 
 /** (a) O dia: brincar com o mais novo, ajudar o mais velho com a lanterna e comer todo mundo junto. */
 export async function familia(ctx) {
   const { jogo, d, t, P, dest, corte, fora } = ctx, F = parentes(ctx), def = await cenario(d), cena = new THREE.Scene(), mundo = new Mundo({ limites: { minX: -8, maxX: 8, minZ: -4, maxZ: 12.2 } }), atores = [], [bx, bz] = BANCADA, [mx, mz] = MESA;
-  const luz = iluminar(cena, { ...def.ceu, area: 18 }), ob = new Obra(cena, mundo); lar(ob, d); ob.finalizar(); const ar = (['deserto', 'porto', 'cidade'].includes(d.bioma) ? null : def.ar)?.(cena) ?? [];
+  const luz = iluminar(cena, { ...def.ceu, area: 18 }), ob = new Obra(cena, mundo); lar(ob, d); ob.finalizar(); const longe = horizonte(cena, d, luz); const ar = (['deserto', 'porto', 'cidade'].includes(d.bioma) ? null : def.ar)?.(cena) ?? [];
   const por = (q, x, z, rot) => { const a = new Ator(q.cfg, { mundo: null, cena, x, z, rot, lod: false, escala: q.escala ?? 1 }); a.congelado = true; a.pos.y = 0; atores.push(a); return a; };
   const conj = por(F.conj, mx - .3, mz - 1.75, 0), velho = por(F.velho, bx, bz - .85, 0), novo = por(F.novo, .9, 7.4, 0), jogador = new Jogador(jogo, { mundo, cena, x: 0, z: 10.6, rot: Math.PI, config: F.eu }), j = jogador.ator, inter = new Interacoes(jogo); corte.jogador = jogador; jogador.controle = false; conj.p.setExpression?.('happy'); novo.p.setExpression?.('happy');
   const lan = lanternaDeMao(.034); lan.position.set(bx + .52, .82, bz + .05); cena.add(lan); let livre = false, fase = 'livre', espera = 0, fim; const feito = { novo: false, velho: false }, pronto = new Promise((ok) => { fim = ok; });
@@ -64,7 +65,7 @@ export async function familia(ctx) {
       for (const s of setas) { s.visible = livre && (s.k === 'mesa' ? fase === 'mesa' : fase === 'livre' ? !feito[s.k] : fase === 'esconde' && s.k === 'novo' && espera < -14); s.position.set(s.a.pos.x, s.a.altura + .55 + Math.sin(jogo.tempo * 3) * .08, s.a.pos.z); s.rotation.y += dt * 2; }
       for (const a of ar) a.atualizar(dt); ob.atualizar(dt); luz.seguir({ x: 0, y: 0, z: 4 });
     },
-    sair() { jogador.dispose(); for (const a of atores) a.dispose(); g.dispose(); m.dispose(); ob.dispose(); },
+    sair() { jogador.dispose(); for (const a of atores) a.dispose(); g.dispose(); m.dispose(); ob.dispose(); longe?.dispose(); },
   };
 }
 

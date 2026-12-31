@@ -10,12 +10,13 @@ import { sortearPerguntas } from '../src/dados/perguntas.js';
 import * as X from '../src/capitulos/exibicao/assuntos.js';
 import { AFINIDADE, PARCEIRO, MENTOR, ARQUIVISTA, BENTO, doTrem } from '../src/capitulos/trem/falas.js';
 import * as C from '../src/capitulos/capital/textos.js';
-import { FALAS_BENVINDA, DESCIDA } from '../src/capitulos/entrevista/apresentadora.js';
+import { ENCONTRO, EFEITOS, situacaoDoEncontro } from '../src/dados/falas/encontro.js';
+import { FALAS_BENVINDA, BILHETES } from '../src/capitulos/entrevista/apresentadora.js';
 import { REPLICAS } from '../src/capitulos/entrevista/replicas.js';
 const P = Object.keys(PERGUNTAS_TRIBUTO), SEMENTES = ['p1', 'p2', 'p3', 'p4', 'p5'], unicos = (l) => new Set(l).size, media = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 /** Todos os textos soltos de um objeto, sem chaves internas (tom, valor, hab…). */
 const textos = (o, l = []) => { if (typeof o === 'string') { if (/[ .!?]/.test(o) && !/^\w+$/.test(o)) l.push(o); } else if (typeof o === 'function') { /* testado à parte */ } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!['tom', 'valor', 'hab', 'id', 'cara'].includes(k)) textos(v, l); return l; };
-const TUDO = { PERGUNTAS_TRIBUTO, HUMORES, NEUTROS, PARCEIRO, MENTOR, ARQUIVISTA, BENTO, C: { ...C }, FALAS_BENVINDA, DESCIDA, REPLICAS, TAREFAS };
+const TUDO = { PERGUNTAS_TRIBUTO, HUMORES, NEUTROS, PARCEIRO, MENTOR, ARQUIVISTA, BENTO, C: { ...C }, FALAS_BENVINDA, BILHETES, ENCONTRO, REPLICAS, TAREFAS };
 
 test('banco: 8+ perguntas por personalidade, cada uma com três respostas próprias', () => {
   assert.deepEqual([...P].sort(), Object.keys(PERSONALIDADES).filter((p) => p !== 'jogador').sort());
@@ -62,5 +63,9 @@ test('entrevista: cinco partidas, quase nenhuma pergunta repetida', () => {
 test('escrita: tamanho, sem travessão, sem gênero marcado para quem fala ou ouve', () => {
   const l = textos(TUDO); assert.ok(l.length > 1200, String(l.length));
   for (const t of l) { assert.ok(t.length <= 240, `${t.length}: ${t}`); assert.doesNotMatch(t, /—|–| {2}|^\s|\s$/, t); }
-  const semGenero = textos({ PERGUNTAS_TRIBUTO, HUMORES, NEUTROS, P: { ...PARCEIRO }, D: DESCIDA, Co: C.CONTERRANEO, R: C.RIVAL }); for (const t of semGenero) assert.doesNotMatch(t, /\b(obrigad[oa]|sozinh[oa]|cansad[oa]|escondid[oa]|preparad[oa]|assustad[oa]|tranquil[oa]|nervos[oa]|sentad[oa])\b/i, t);
+  const semGenero = textos({ PERGUNTAS_TRIBUTO, HUMORES, NEUTROS, P: { ...PARCEIRO }, D: BILHETES, E: ENCONTRO, Co: C.CONTERRANEO, R: C.RIVAL }); for (const t of semGenero) assert.doesNotMatch(t, /\b(obrigad[oa]|sozinh[oa]|cansad[oa]|escondid[oa]|preparad[oa]|assustad[oa]|tranquil[oa]|nervos[oa]|sentad[oa])\b/i, t);
+});
+test('encontro no elevador: cada situação tem fala, três respostas e efeito', () => {
+  const casos = [[{ aliado: true, forca: 60 }, 'firme'], [{ aliado: true, forca: 20 }, 'fragil'], [{ aliado: false, recusou: true, laco: .9 }, 'recusou'], [{ aliado: false, laco: .6 }, 'perto'], [{ aliado: false, laco: .1 }, 'longe']];
+  for (const [x, k] of casos) { assert.equal(situacaoDoEncontro(x), k); const q = ENCONTRO[k]; assert.ok(q.abre.length >= 2); assert.equal(q.escolhas.length, 3); for (const c of q.escolhas) { assert.ok(EFEITOS[c.tom], c.tom); assert.ok(c.resposta.length >= 2); assert.equal(!!EFEITOS[c.tom].forca, x.aliado); } }
 });
